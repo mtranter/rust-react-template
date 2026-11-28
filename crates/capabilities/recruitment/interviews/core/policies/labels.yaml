@@ -1,0 +1,13 @@
+apiVersion: auth.flagrante.io/v1
+labels:
+  module: Interviews
+  resources:
+    - resource: interview
+      label: Interviews
+      actions:
+        schedule: Schedule
+        view: View
+        reschedule: Reschedule
+        cancel: Cancel
+        recordOutcome: Record outcome
+        list: List

@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    UPDATE interviews.interview\n                    SET kind = $2, scheduled_at = $3, duration_minutes = $4, interviewers = $5,\n                        location = $6, status = $7, outcome = $8, feedback = $9,\n                        version = version + 1\n                    WHERE id = $1 AND version = $10\n                    RETURNING version\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "interviews.interview",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        "Int4",
+        "TextArray",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2918891af49f6657d50305ae3ab6df5c2c35e845e7af53bf7a030af4fabdebf7"
+}
