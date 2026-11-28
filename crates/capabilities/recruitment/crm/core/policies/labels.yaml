@@ -1,0 +1,29 @@
+apiVersion: auth.flagrante.io/v1
+labels:
+  module: CRM
+  resources:
+    - resource: activity
+      label: Activity
+      actions:
+        log: Log
+        view: View
+        edit: Edit
+        delete: Delete
+        list: List
+    - resource: task
+      label: Follow-up task
+      actions:
+        create: Create
+        view: View
+        edit: Edit
+        complete: Complete
+        list: List
+    - resource: lead
+      label: Lead
+      actions:
+        open: Open
+        view: View
+        edit: Edit
+        move: Move
+        convert: Convert
+        list: List

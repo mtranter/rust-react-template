@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                INSERT INTO crm.contact (id, client_id, name, title) VALUES ($1, $2, $3, $4)\n                ON CONFLICT (id) DO UPDATE\n                SET client_id = EXCLUDED.client_id, name = EXCLUDED.name, title = EXCLUDED.title\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "de93e1c25196dee1a04a9adaeabd511f623c34c778a9a9f29aa140fda663c2d1"
+}

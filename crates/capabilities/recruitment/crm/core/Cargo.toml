@@ -1,0 +1,45 @@
+[package]
+name = "crm"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+app-authz.workspace = true
+app-domain.workspace = true
+app-error.workspace = true
+app-events.workspace = true
+crm-api = { path = "../api" }
+candidates-api.workspace = true
+clients-api.workspace = true
+serde.workspace = true
+app-persistence.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+app-web.workspace = true
+app-db.workspace = true
+app-module.workspace = true
+poem.workspace = true
+poem-openapi.workspace = true
+sqlx.workspace = true
+strum.workspace = true
+
+[features]
+# Never enabled in production builds.
+seed = []
+
+[dev-dependencies]
+app-authz = { workspace = true, features = ["testing"] }
+app-test-db.workspace = true
+# Enables `seed` for this crate's integration tests.
+crm = { path = ".", features = ["seed"] }
+app-test-support.workspace = true
+app-web = { workspace = true, features = ["test"] }
+tokio = { workspace = true }
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true

@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    UPDATE crm.task\n                    SET title = $2, notes = $3, due_on = $4, owner = $5, subject_kind = $6,\n                        subject_id = $7, subject_client_id = $8, completed_at = $9,\n                        announced_due_on = $10, version = version + 1\n                    WHERE id = $1 AND version = $11\n                    RETURNING version\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "crm.task",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Date",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Date",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9fc5652571df92e256700d2f9263d80122afc0812d8e4c7b5e9ae6293bd3f6d5"
+}

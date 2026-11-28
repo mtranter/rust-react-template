@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    UPDATE crm.lead\n                    SET company = $2, contact_name = $3, contact_email = $4,\n                        estimated_value = $5, owner = $6, notes = $7, stage = $8,\n                        client_id = $9, version = version + 1\n                    WHERE id = $1 AND version = $10\n                    RETURNING version\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "crm.lead",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d8cade7140c8d5ccf3e6335ea474f659cd90dd8dd464b27a3f0aebd9cb6395d0"
+}
