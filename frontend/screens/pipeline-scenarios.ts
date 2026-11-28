@@ -18,7 +18,7 @@ const applications: ApplicationResponse[] = [
   jobId: "00000005-0001-0000-0000-000000000001",
   jobTitle: jobTitle as string,
   stage: stage as ApplicationResponse["stage"],
-  salary: salary as number | null,
+  salary: (salary as number | null) ?? undefined,
   createdAt: new Date(Date.UTC(2026, 10, 20 - i)).toISOString(),
   stageChangedAt: new Date(Date.UTC(2026, 10, 25 - i)).toISOString(),
   version: "1",

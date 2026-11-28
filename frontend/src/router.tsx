@@ -10,6 +10,7 @@ import {
 } from "@/features/access";
 import { validateCandidatesSearch } from "@/features/candidates";
 import { clientSortKeys } from "@/features/clients";
+import { validateInterviewsSearch } from "@/features/interviews";
 import { validateJobsSearch } from "@/features/jobs";
 import { noteSummarySortKeys } from "@/features/note-search";
 import { noteSortKeys } from "@/features/notes";
@@ -28,8 +29,10 @@ import { NotesPage } from "@/pages/notes-page";
 import { RecruitmentActivityPage } from "@/pages/recruitment-activity-page";
 import { RecruitmentCandidatesPage } from "@/pages/recruitment-candidates-page";
 import { RecruitmentClientsPage } from "@/pages/recruitment-clients-page";
+import { RecruitmentInterviewsPage } from "@/pages/recruitment-interviews-page";
 import { RecruitmentJobsPage } from "@/pages/recruitment-jobs-page";
 import { RecruitmentLeadsPage } from "@/pages/recruitment-leads-page";
+import { RecruitmentPipelinePage } from "@/pages/recruitment-pipeline-page";
 import { RecruitmentTasksPage } from "@/pages/recruitment-tasks-page";
 import { RolePage } from "@/pages/role-page";
 import { RootLayout } from "@/pages/root-layout";
@@ -282,12 +285,30 @@ const recruitmentLeadsRoute = createRoute({
   component: RecruitmentLeadsPage,
 });
 
+const recruitmentPipelineRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/pipeline",
+  validateSearch: (search: Record<string, unknown>): { jobId?: string } => ({
+    jobId: typeof search.jobId === "string" && search.jobId ? search.jobId : undefined,
+  }),
+  component: RecruitmentPipelinePage,
+});
+
+const recruitmentInterviewsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/interviews",
+  validateSearch: validateInterviewsSearch,
+  component: RecruitmentInterviewsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     indexRoute,
     recruitmentCandidatesRoute,
     recruitmentClientsRoute,
     recruitmentJobsRoute,
+    recruitmentPipelineRoute,
+    recruitmentInterviewsRoute,
     recruitmentActivityRoute,
     recruitmentTasksRoute,
     recruitmentLeadsRoute,

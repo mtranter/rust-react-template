@@ -2630,6 +2630,47 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c8fae54786f62fb2918dcfae3d568594e50eb9b5c25bf04371af6fe7516452fb"
 
 [[package]]
+name = "interviews"
+version = "0.1.0"
+dependencies = [
+ "app-authz",
+ "app-db",
+ "app-domain",
+ "app-error",
+ "app-events",
+ "app-module",
+ "app-persistence",
+ "app-test-db",
+ "app-test-support",
+ "app-web",
+ "async-trait",
+ "candidates-api",
+ "chrono",
+ "interviews",
+ "interviews-api",
+ "jobs-api",
+ "pipeline-api",
+ "poem",
+ "poem-openapi",
+ "serde_json",
+ "sqlx",
+ "strum",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "interviews-api"
+version = "0.1.0"
+dependencies = [
+ "app-events",
+ "chrono",
+ "serde",
+ "uuid",
+]
+
+[[package]]
 name = "ipnet"
 version = "2.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3506,6 +3547,45 @@ name = "pin-project-lite"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+
+[[package]]
+name = "pipeline"
+version = "0.1.0"
+dependencies = [
+ "app-authz",
+ "app-db",
+ "app-domain",
+ "app-error",
+ "app-events",
+ "app-module",
+ "app-persistence",
+ "app-test-db",
+ "app-test-support",
+ "app-web",
+ "async-trait",
+ "candidates-api",
+ "chrono",
+ "jobs-api",
+ "pipeline",
+ "pipeline-api",
+ "poem",
+ "poem-openapi",
+ "serde_json",
+ "sqlx",
+ "strum",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "pipeline-api"
+version = "0.1.0"
+dependencies = [
+ "app-events",
+ "serde",
+ "uuid",
+]
 
 [[package]]
 name = "pkcs1"
@@ -4844,6 +4924,7 @@ dependencies = [
  "connections-api",
  "crm",
  "figment",
+ "interviews",
  "jobs",
  "note-search",
  "notes",
@@ -4851,6 +4932,7 @@ dependencies = [
  "opentelemetry-http",
  "opentelemetry-otlp",
  "opentelemetry_sdk",
+ "pipeline",
  "poem",
  "poem-openapi",
  "reqwest 0.12.28",

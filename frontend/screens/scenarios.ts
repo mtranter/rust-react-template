@@ -19,7 +19,9 @@ import { assistantScenarios } from "./assistant-scenarios.ts";
 import { candidatesScenarios } from "./candidates-scenarios.ts";
 import { crmScenarios } from "./crm-scenarios.ts";
 import { integrationsScenarios } from "./integrations-scenarios.ts";
+import { interviewsScenarios } from "./interviews-scenarios.ts";
 import { jobsScenarios } from "./jobs-scenarios.ts";
+import { pipelineScenarios } from "./pipeline-scenarios.ts";
 import { signInScenarios } from "./sign-in-scenarios.ts";
 import { uiSettingsScenarios } from "./ui-settings-scenarios.ts";
 
@@ -699,6 +701,8 @@ export const scenarios: Scenario[] = [
   ...assistantScenarios,
   ...candidatesScenarios,
   ...jobsScenarios,
+  ...pipelineScenarios,
+  ...interviewsScenarios,
   ...crmScenarios,
   ...integrationsScenarios,
   ...uiSettingsScenarios,

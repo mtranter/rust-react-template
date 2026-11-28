@@ -4,8 +4,10 @@ import type { LinkProps } from "@tanstack/react-router";
 import {
   BriefcaseIcon,
   Building2Icon,
+  CalendarClockIcon,
   EyeIcon,
   HistoryIcon,
+  KanbanIcon,
   KeyRoundIcon,
   ListChecksIcon,
   ListIcon,
@@ -96,6 +98,18 @@ const recruitment: Capability = {
       to: "/recruitment/jobs",
       icon: BriefcaseIcon,
       needs: { resource: "job", action: "list" },
+    },
+    {
+      label: "Pipeline",
+      to: "/recruitment/pipeline",
+      icon: KanbanIcon,
+      needs: { resource: "application", action: "list" },
+    },
+    {
+      label: "Interviews",
+      to: "/recruitment/interviews",
+      icon: CalendarClockIcon,
+      needs: { resource: "interview", action: "list" },
     },
     {
       label: "Activity",

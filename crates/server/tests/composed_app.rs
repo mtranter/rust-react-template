@@ -230,6 +230,16 @@ const TOOLS: &[&str] = &[
     "get_job",
     "update_job",
     "list_jobs",
+    "create_application",
+    "get_application",
+    "move_application",
+    "list_applications",
+    "schedule_interview",
+    "list_interviews",
+    "get_interview",
+    "reschedule_interview",
+    "cancel_interview",
+    "record_interview_outcome",
 ];
 
 #[derive(Debug)]
