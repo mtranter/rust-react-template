@@ -1,0 +1,11 @@
+apiVersion: auth.flagrante.io/v1
+labels:
+  module: Candidates
+  resources:
+    - resource: candidate
+      label: Candidates
+      actions:
+        create: Register
+        view: View
+        update: Edit
+        list: List

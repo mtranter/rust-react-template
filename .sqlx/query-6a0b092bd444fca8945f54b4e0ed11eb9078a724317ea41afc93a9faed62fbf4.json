@@ -1,0 +1,160 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, name, email, skills, seniority, location, remote_preference,\n                      salary_expectation, status, notes, created_at, version\n               FROM candidates.candidate WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "skills",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "skills"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "seniority",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "seniority"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "location",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "location"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "remote_preference",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "remote_preference"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "salary_expectation",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "salary_expectation"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6a0b092bd444fca8945f54b4e0ed11eb9078a724317ea41afc93a9faed62fbf4"
+}

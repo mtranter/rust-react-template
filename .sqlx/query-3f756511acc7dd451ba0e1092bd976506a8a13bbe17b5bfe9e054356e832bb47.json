@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    INSERT INTO candidates.candidate (id, name, email, skills, seniority, location,\n                        remote_preference, salary_expectation, status, notes, created_at, version)\n                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1)\n                    RETURNING version\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3f756511acc7dd451ba0e1092bd976506a8a13bbe17b5bfe9e054356e832bb47"
+}

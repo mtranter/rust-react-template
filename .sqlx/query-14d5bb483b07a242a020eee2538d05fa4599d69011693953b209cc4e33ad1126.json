@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    UPDATE candidates.candidate\n                    SET name = $2, email = $3, skills = $4, seniority = $5, location = $6,\n                        remote_preference = $7, salary_expectation = $8, status = $9, notes = $10,\n                        version = version + 1\n                    WHERE id = $1 AND version = $11\n                    RETURNING version\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "candidates.candidate",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "14d5bb483b07a242a020eee2538d05fa4599d69011693953b209cc4e33ad1126"
+}
