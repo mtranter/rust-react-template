@@ -4,6 +4,8 @@ Rules for the Vite + React + TypeScript SPA; the repo-wide ones are in the root 
 
 **Copy the reference code** rather than working from prose: `src/features/notes` is the reference feature (a server-paged list whose page and sort live in the URL, a create form with server field errors, an edit dialog sending `If-Match` and handling a `412`), with `src/pages/notes-page.tsx`, its route in `src/router.tsx`, its entry in `src/shell/capabilities.ts` and its tests in `src/test/notes-list.test.tsx` and `src/test/note-editing.test.tsx`.
 
+**Design review.** Load the `design-review` skill (`.claude/skills/design-review/`) before reviewing an app's UX, or before building a module's screens beyond the generated list and dialogs. It covers desks, record pages, linked names, and dialogs whose context fixes their fields.
+
 ## Commands
 
 Run from `frontend/`, after `pnpm install` once.
