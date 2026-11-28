@@ -1,0 +1,44 @@
+# Tech Recruitment Capabilities (branch `recruitment`)
+
+Coordinator log. Built by a swarm of workers, one module (backend crate + frontend feature) each.
+
+## Capabilities chosen
+
+| Phase | Module | What it does | Depends on (via events/projections) |
+|---|---|---|---|
+| 1 | `candidates` | Talent pool: candidate profiles, skills/tech stack, seniority, location, remote pref, salary expectation, status, notes | none |
+| 1 | `clients` | Hiring companies and their contacts, fee agreement (% of first-year salary) | none |
+| 1 | `jobs` | Job requisitions (role, required skills, salary band, location, status open/on-hold/filled/closed) for a client | `clients` projection (client name) |
+| 2 | `crm` | Agency CRM: activity timeline (calls/emails/meetings) on candidates/clients/contacts, follow-up tasks with due dates, BD leads pipeline for prospect clients | `candidates`, `clients` |
+| 3 | `pipeline` | Applications: candidate submitted to a job, stages sourced > screened > submitted > interviewing > offer > placed / rejected, kanban board | `candidates`, `jobs` projections |
+| 3 | `interviews` | Schedule interviews for an application, outcome + feedback | `pipeline` projection |
+| 3 | `placements` | Placement record on offer acceptance: salary, fee, start date, guarantee period; revenue report | `pipeline`, `jobs`, `clients` |
+
+## Assumptions
+- Single-tenant agency, users are recruiters; admins via existing access module.
+- Cross-module references by id + local projections of the other module's events (per the events-and-projections skill), no direct crate calls.
+- Workers verify with `make check-changed` / `cargo check` only (per user), no full `make check` or `check-init`.
+- Reference modules (notes, etc.) left in place.
+- No external integrations (job boards, LinkedIn) in this pass.
+
+## Log
+- 11:29 candidates backend committed (6e979aa, 23 tests pass). Topic `candidates.candidate.v1`, keyed by candidate id, retention 7d. Events `candidates.candidate_registered` and `candidates.candidate_updated` carry Candidate {id, name, email?, skills[], seniority junior..principal, location, remotePreference onsite|hybrid|remote, salaryExpectation?, status active|passive|placed|archived}. Private notes are not published. Final MODULE numbers: jobs=5, crm=6.
+- 11:28 Phase 2 workers auto-spawned: ladybug (crm, MODULE=6) and hamster (jobs, MODULE=5). The next free MODULE is 7.
+- 11:27 clients backend committed (fb56767, 30 tests pass). Topic `clients.client.v1`, keyed by client id. Events `clients.client_created` and `clients.client_updated` carry Client {id, name, industry?, feeBasisPoints, status prospect|active|dormant, owner?, contacts[{id,name,title?}]}. Frontend and shared registration still pending.
+- 11:25 Seed MODULE numbers are final: clients=3, candidates=4. fox stopped and handed clients to giraffe. Both share a single 'Recruitment' App in the frontend shell.
+- 11:23 Two duplicate workers (eagle and fox) were auto-spawned for candidates and clients. They kept writing after the stop, so I told them to quit. The owners are fish (candidates) and giraffe (clients). Parallel `make new-module` runs collide on the seed MODULE number and Cargo.toml, so later workers must re-check those.
+- 11:21 User noted it's an agency recruiter, so added a `crm` module (phase 2, parallel with jobs). Asked the clients worker to add relationship status, multiple contacts and an owner recruiter.
+
+### clients (giraffe)
+- Module `clients` (crates/capabilities/recruitment/clients, seed MODULE=3): aggregate Client {name, industry, website, feeBasisPoints (0..=10000, bps of first-year salary), status prospect|active|dormant, owner (recruiter subject, text), notes} owning up to 50 Contacts {id, name, title/role, email, phone}.
+- Ops: create_client (POST /clients), get_client, update_client (PUT /clients/:id, If-Match, whole replace; send a kept contact's id), list_clients (sort name|feeBasisPoints|createdAt), search_clients (by name prefix, projection). Policy resource `client`, attrs id, owner (for a future "own clients" scope).
+- Topic `clients.client.v1` (clients_api::events::v1::ClientTopic), key = client id, events ClientCreated (`clients.client_created`), ClientUpdated (`clients.client_updated`). Entity v1::Client {id, name, industry?, feeBasisPoints, status, owner?, contacts: [{id, name, title?}]}. Contact changes are ClientUpdated (contacts are children, no own topic); contact emails/phones are deliberately not published.
+- Frontend: Recruitment app (shell/capabilities.ts) hosting Candidates + Clients areas; /recruitment/clients page with table + create/edit dialog (fee entered as %).
+- Assumptions: owner is a free-text subject (no user picker yet); no client delete; a placement's fee is copied from feeBasisPoints at placement time by placements.
+
+### candidates (fish), 2026-11-28
+- Module `crates/capabilities/recruitment/candidates` (seed MODULE=4). Aggregate Candidate: name, email?, skills[], seniority (junior|mid|senior|lead|principal), location, remotePreference (onsite|hybrid|remote), salaryExpectation? (yearly, whole units), status (active|passive|placed|archived), notes (private).
+- Ops: `register_candidate`, `get_candidate`, `update_candidate` (PUT whole profile, If-Match), `list_candidates` (filters status, seniority, remotePreference, skill, q; sort name, createdAt, salaryExpectation).
+- Topic `candidates.candidate.v1` (`candidates_api::events::v1::CandidateTopic`), keyed by id, 7d retention: `CandidateRegistered`, `CandidateUpdated`. Entity carries everything except notes; enums as lowercase strings.
+- Assumptions: notes never published; skills normalised (trimmed, de-duped ignoring case); no delete, archive via status; scaffolded search projection dropped (list filters on own table do the job); single currency.
+- Frontend: `/recruitment/candidates` with filters in the URL and add/edit dialogs (412 reload).

@@ -16,6 +16,7 @@ import type { SignInProvider } from "@/lib/sign-in";
 import { http, HttpResponse, type RequestHandler } from "msw";
 import type { Locator, Page } from "playwright";
 import { assistantScenarios } from "./assistant-scenarios.ts";
+import { candidatesScenarios } from "./candidates-scenarios.ts";
 import { integrationsScenarios } from "./integrations-scenarios.ts";
 import { signInScenarios } from "./sign-in-scenarios.ts";
 import { uiSettingsScenarios } from "./ui-settings-scenarios.ts";
@@ -694,6 +695,7 @@ export const scenarios: Scenario[] = [
     shows: (page) => page.getByRole("alert"),
   },
   ...assistantScenarios,
+  ...candidatesScenarios,
   ...integrationsScenarios,
   ...uiSettingsScenarios,
   ...signInScenarios,

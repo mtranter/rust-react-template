@@ -21,6 +21,8 @@ impl Composition for Registered {
         users::UsersEndpoints,
         notes::NotesEndpoints,
         note_search::NoteSearchEndpoints,
+        clients::ClientsEndpoints,
+        candidates::CandidatesEndpoints,
     );
 
     fn modules() -> Vec<Module> {
@@ -32,6 +34,8 @@ impl Composition for Registered {
             users::module(access::assignments),
             notes::module(users::directory, connections::clients),
             note_search::module(),
+            clients::module(),
+            candidates::module(),
         ]
     }
 }

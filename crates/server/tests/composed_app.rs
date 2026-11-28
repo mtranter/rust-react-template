@@ -199,6 +199,18 @@ const TOOLS: &[&str] = &[
     "remove_note_item",
     "search_notes",
     "share_note",
+    "create_client",
+    "get_client",
+    "update_client",
+    "list_clients",
+    "search_clients",
+    "register_candidate",
+    "get_candidate",
+    "update_candidate",
+    "list_candidates",
+    "create_activity",
+    "get_activity",
+    "rename_activity",
 ];
 
 #[derive(Debug)]

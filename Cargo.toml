@@ -10,6 +10,10 @@ members = [
     # and `make new-module` adds it with the first.
     "crates/*/*/core",
     "crates/*/*/api",
+    # The app's Modules, each in its Capability's folder (ADR 0047). `make new-module`
+    # adds these with the first Capability: a glob matching nothing fails the workspace.
+    "crates/capabilities/*/*/core",
+    "crates/capabilities/*/*/api",
     # What `make new-module` copies, `core` and `api`: compiled, linted and
     # tested like a module, but registered with no server.
     "crates/module-template/*",
@@ -56,6 +60,10 @@ notes-api = { path = "crates/reference/notes/api" }
 notes = { path = "crates/reference/notes/core" }
 note-search = { path = "crates/reference/note-search/core" }
 fake-noticeboard = { path = "crates/reference/notes/fake" }
+clients-api = { path = "crates/capabilities/recruitment/clients/api" }
+clients = { path = "crates/capabilities/recruitment/clients/core" }
+candidates-api = { path = "crates/capabilities/recruitment/candidates/api" }
+candidates = { path = "crates/capabilities/recruitment/candidates/core" }
 
 # poem 3.1.x <-> poem-openapi 5.1.x are released in lockstep; bump together.
 poem = "3.1"

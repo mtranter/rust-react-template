@@ -1121,6 +1121,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "candidates"
+version = "0.1.0"
+dependencies = [
+ "app-authz",
+ "app-db",
+ "app-domain",
+ "app-error",
+ "app-events",
+ "app-module",
+ "app-persistence",
+ "app-test-db",
+ "app-test-support",
+ "app-web",
+ "async-trait",
+ "candidates",
+ "candidates-api",
+ "chrono",
+ "poem",
+ "poem-openapi",
+ "serde_json",
+ "sqlx",
+ "strum",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "candidates-api"
+version = "0.1.0"
+dependencies = [
+ "app-events",
+ "serde",
+ "uuid",
+]
+
+[[package]]
 name = "cc"
 version = "1.4.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1165,6 +1202,43 @@ dependencies = [
  "num-traits",
  "serde",
  "windows-link",
+]
+
+[[package]]
+name = "clients"
+version = "0.1.0"
+dependencies = [
+ "app-authz",
+ "app-db",
+ "app-domain",
+ "app-error",
+ "app-events",
+ "app-module",
+ "app-persistence",
+ "app-test-db",
+ "app-test-support",
+ "app-web",
+ "async-trait",
+ "chrono",
+ "clients",
+ "clients-api",
+ "poem",
+ "poem-openapi",
+ "serde_json",
+ "sqlx",
+ "strum",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "clients-api"
+version = "0.1.0"
+dependencies = [
+ "app-events",
+ "serde",
+ "uuid",
 ]
 
 [[package]]
@@ -4684,7 +4758,9 @@ dependencies = [
  "app-web",
  "assistant",
  "async-trait",
+ "candidates",
  "chrono",
+ "clients",
  "connections",
  "connections-api",
  "figment",

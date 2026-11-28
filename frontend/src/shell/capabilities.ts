@@ -2,6 +2,8 @@ import { useMyPermissions } from "@/features/access";
 import { useHiddenApps } from "@/features/ui-settings";
 import type { LinkProps } from "@tanstack/react-router";
 import {
+  BriefcaseIcon,
+  Building2Icon,
   EyeIcon,
   HistoryIcon,
   KeyRoundIcon,
@@ -65,6 +67,28 @@ const notes: Capability = {
       to: "/notes/search",
       icon: SearchIcon,
       needs: { resource: "noteSummary", action: "search" },
+    },
+  ],
+};
+
+const recruitment: Capability = {
+  id: "recruitment",
+  label: "Recruitment",
+  description: "Track candidates, hiring clients, jobs and placements.",
+  icon: BriefcaseIcon,
+  path: "/recruitment",
+  areas: [
+    {
+      label: "Candidates",
+      to: "/recruitment/candidates",
+      icon: UsersIcon,
+      needs: { resource: "candidate", action: "list" },
+    },
+    {
+      label: "Clients",
+      to: "/recruitment/clients",
+      icon: Building2Icon,
+      needs: { resource: "client", action: "list" },
     },
   ],
 };
@@ -149,7 +173,7 @@ const uiSettings: Capability = {
 
 /** Every app, and the platform's tools, kept apart in the sidebar's footer, in the switcher's order. */
 export const registry: { apps: Capability[]; platform: Capability[] } = {
-  apps: [notes],
+  apps: [notes, recruitment],
   platform: [access, integrations, uiSettings],
 };
 

@@ -1,4 +1,4 @@
-import type { AuditSort, GrantSort, NoteSort, NoteSummarySort } from "@/api/types.gen";
+import type { AuditSort, ClientSort, GrantSort, NoteSort, NoteSummarySort } from "@/api/types.gen";
 import { type ListSearch, validateListSearch } from "@/components/data-table";
 import {
   type AuditFilter,
@@ -8,6 +8,8 @@ import {
   grantSortKeys,
   invitationStatuses,
 } from "@/features/access";
+import { validateCandidatesSearch } from "@/features/candidates";
+import { clientSortKeys } from "@/features/clients";
 import { noteSummarySortKeys } from "@/features/note-search";
 import { noteSortKeys } from "@/features/notes";
 import { ThemeLoader } from "@/lib/theming";
@@ -22,6 +24,8 @@ import { AssistantPage } from "@/pages/assistant-page";
 import { HomePage } from "@/pages/home-page";
 import { IntegrationPage, IntegrationsPage } from "@/pages/integrations-page";
 import { NotesPage } from "@/pages/notes-page";
+import { RecruitmentCandidatesPage } from "@/pages/recruitment-candidates-page";
+import { RecruitmentClientsPage } from "@/pages/recruitment-clients-page";
 import { RolePage } from "@/pages/role-page";
 import { RootLayout } from "@/pages/root-layout";
 import { SearchPage } from "@/pages/search-page";
@@ -225,9 +229,25 @@ const assistantRoute = createRoute({
   component: AssistantPage,
 });
 
+const recruitmentCandidatesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/candidates",
+  validateSearch: validateCandidatesSearch,
+  component: RecruitmentCandidatesPage,
+});
+const recruitmentClientsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/clients",
+  validateSearch: (search: Record<string, unknown>): ListSearch<ClientSort> =>
+    validateListSearch<ClientSort>(search, clientSortKeys),
+  component: RecruitmentClientsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     indexRoute,
+    recruitmentCandidatesRoute,
+    recruitmentClientsRoute,
     notesRoute.addChildren([notesIndexRoute, notesSearchRoute]),
     homeRoute,
     searchRoute,
