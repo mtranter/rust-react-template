@@ -48,7 +48,7 @@ export function NewApplicationDialog({
     enabled: open,
   });
   const jobs = useQuery({
-    ...getJobsOptions({ query: { limit: 100, sort: ["title"], status: "open" } }),
+    ...getJobsOptions({ query: { limit: 100, sort: ["title"] } }),
     enabled: open,
   });
   const create = useMutation({
