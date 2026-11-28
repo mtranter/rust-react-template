@@ -1,6 +1,6 @@
 import { getClientsByIdOptions } from "@/api/@tanstack/react-query.gen";
 import type { ClientResponse } from "@/api/types.gen";
-import { RecordSummary } from "@/components/record-section";
+import { EmptySection, RecordSummary } from "@/components/record-section";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { MailIcon, PhoneIcon } from "lucide-react";
@@ -53,7 +53,7 @@ export function ClientNotes({ client }: { client: ClientResponse }) {
 /** The people at the client, with a way to reach each. */
 export function ClientContacts({ client }: { client: ClientResponse }) {
   if (client.contacts.length === 0)
-    return <p className="text-muted-foreground text-sm">No contacts yet: add them with Edit.</p>;
+    return <EmptySection>No contacts yet: add them with Edit.</EmptySection>;
   return (
     <ul className="divide-y rounded-lg border bg-card text-sm" aria-label="Contacts">
       {client.contacts.map((c) => (

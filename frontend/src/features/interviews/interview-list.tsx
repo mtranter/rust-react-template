@@ -1,5 +1,6 @@
 import { getInterviewsOptions } from "@/api/@tanstack/react-query.gen";
 import type { InterviewResponse } from "@/api/types.gen";
+import { EmptySection } from "@/components/record-section";
 import { Badge } from "@/components/ui/badge";
 import { isUnavailable } from "@/lib/api-errors";
 import { useQuery } from "@tanstack/react-query";
@@ -64,8 +65,7 @@ export function InterviewList({
       </p>
     );
   if (interviews.isPending) return <p className="text-muted-foreground text-sm">Loading…</p>;
-  if (interviews.data.items.length === 0)
-    return <p className="text-muted-foreground text-sm">{empty}</p>;
+  if (interviews.data.items.length === 0) return <EmptySection>{empty}</EmptySection>;
   return (
     <ul className="divide-y rounded-lg border bg-card" aria-label="Interviews">
       {interviews.data.items.map((interview) => (

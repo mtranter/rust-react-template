@@ -2,8 +2,8 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 
 /**
- * One titled part of a record's page. Its actions are small and quiet, so the page's one primary
- * action stays the loudest thing on it.
+ * One titled part of a record's page. Its actions sit right beside its title, small and quiet, so
+ * they read as belonging to it and the page's one primary action stays the loudest thing on it.
  */
 export function RecordSection({
   title,
@@ -18,14 +18,14 @@ export function RecordSection({
 }) {
   return (
     <section aria-label={title} className="space-y-2.5">
-      <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+      <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="font-heading text-base font-semibold">
           {title}
           {count != null && (
             <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">{count}</span>
           )}
         </h2>
-        {actions && <div className="-mr-2 flex items-center gap-1">{actions}</div>}
+        {actions && <div className="flex items-center gap-1">{actions}</div>}
       </div>
       {children}
     </section>
@@ -66,5 +66,17 @@ export function RecordLayout({ main, side }: { main: ReactNode; side: ReactNode 
         {side}
       </aside>
     </div>
+  );
+}
+
+/**
+ * What a section shows when it holds nothing: a dashed box where its list would be, so the
+ * section keeps its shape and its title still has something to belong to.
+ */
+export function EmptySection({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-lg border border-dashed px-3 py-4 text-muted-foreground text-sm">
+      {children}
+    </p>
   );
 }

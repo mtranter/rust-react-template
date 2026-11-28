@@ -5,6 +5,7 @@ import {
   putPipelineApplicationsByIdStageMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { ApplicationResponse, StageDto } from "@/api/types.gen";
+import { EmptySection } from "@/components/record-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -109,7 +110,7 @@ export function CandidateApplications({ candidateId }: { candidateId: string }) 
     );
   if (applications.isPending) return <p className="text-muted-foreground text-sm">Loading…</p>;
   if (applications.data.items.length === 0)
-    return <p className="text-muted-foreground text-sm">Not put forward for any job yet.</p>;
+    return <EmptySection>Not put forward for any job yet. Put them forward to start their pipeline.</EmptySection>;
   return (
     <ul className="divide-y rounded-lg border bg-card" aria-label="Applications">
       {applications.data.items.map((application) => (
@@ -314,8 +315,7 @@ export function ApplicationsAtStage({ stage, empty }: { stage: StageDto; empty: 
       </p>
     );
   if (applications.isPending) return <p className="text-muted-foreground text-sm">Loading…</p>;
-  if (applications.data.items.length === 0)
-    return <p className="text-muted-foreground text-sm">{empty}</p>;
+  if (applications.data.items.length === 0) return <EmptySection>{empty}</EmptySection>;
   return (
     <ul className="divide-y rounded-lg border bg-card" aria-label={stageLabels[stage]}>
       {applications.data.items.map((application) => (

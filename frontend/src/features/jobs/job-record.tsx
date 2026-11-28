@@ -1,6 +1,6 @@
 import { getJobsByIdOptions, getJobsOptions } from "@/api/@tanstack/react-query.gen";
 import type { JobResponse } from "@/api/types.gen";
-import { RecordSummary } from "@/components/record-section";
+import { EmptySection, RecordSummary } from "@/components/record-section";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -74,7 +74,7 @@ export function ClientJobs({ clientId }: { clientId: string }) {
     );
   if (jobs.isPending) return <p className="text-muted-foreground text-sm">Loading…</p>;
   if (jobs.data.items.length === 0)
-    return <p className="text-muted-foreground text-sm">No jobs for this client yet.</p>;
+    return <EmptySection>No jobs for this client yet.</EmptySection>;
   return (
     <ul className="divide-y rounded-lg border bg-card" aria-label="Jobs">
       {jobs.data.items.map((job) => (

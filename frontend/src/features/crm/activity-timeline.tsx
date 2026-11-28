@@ -4,6 +4,7 @@ import {
   getCrmActivitiesQueryKey,
 } from "@/api/@tanstack/react-query.gen";
 import type { CrmActivityKindDto, CrmActivityResponse, CrmSubjectDto } from "@/api/types.gen";
+import { EmptySection } from "@/components/record-section";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { isPreconditionFailed } from "@/lib/api-errors";
@@ -67,7 +68,7 @@ export function ActivityTimeline({
   return (
     <section className="space-y-3" aria-label="Activity timeline">
       {items.length === 0 ? (
-        <p className="text-muted-foreground">Nothing logged yet.</p>
+        <EmptySection>Nothing logged yet.</EmptySection>
       ) : (
         <ol className="relative space-y-5 before:absolute before:top-2 before:bottom-2 before:left-[0.9375rem] before:w-px before:bg-border">
           {items.map((a) => (

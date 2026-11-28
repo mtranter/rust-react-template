@@ -175,8 +175,23 @@ const activities: CrmActivityResponse[] = (
   version: "1",
 }));
 
+const linus: CandidateResponse = {
+  ...ada,
+  id: "00000004-0001-0000-0000-000000000099",
+  name: "Linus Pauling",
+  email: undefined,
+  skills: ["Python", "Django"],
+  seniority: "junior",
+  location: "Manchester, UK",
+  remotePreference: "onsite",
+  salaryExpectation: 40000,
+  notes: "",
+};
+
 const handlers = [
-  http.get("*/api/candidates/:id", () => HttpResponse.json(ada)),
+  http.get("*/api/candidates/:id", ({ params }) =>
+    HttpResponse.json(params.id === linus.id ? linus : ada),
+  ),
   http.get("*/api/candidates", () => HttpResponse.json(page([ada]))),
   http.get("*/api/clients/:id", () => HttpResponse.json(acme)),
   http.get("*/api/clients", () => HttpResponse.json(page([acme]))),
@@ -268,5 +283,11 @@ export const recruitmentScenarios: Scenario[] = [
         .waitFor({ state: "attached" });
     },
     shows: (page) => page.getByRole("dialog").getByLabel("Job"),
+  },
+  {
+    name: "recruitment-candidate-new",
+    route: `/recruitment/candidates/${linus.id}`,
+    handlers,
+    shows: (page) => page.getByRole("region", { name: "History" }).getByText("Nothing logged yet."),
   },
 ];

@@ -7,6 +7,7 @@ import {
   putCrmTasksByIdDoneMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { CrmDueDto, CrmSubjectDto, CrmTaskResponse } from "@/api/types.gen";
+import { EmptySection } from "@/components/record-section";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -110,7 +111,7 @@ export function TaskList({
     );
   if (tasks.isPending) return <p className="text-muted-foreground">Loading…</p>;
   return tasks.data.items.length === 0 ? (
-    <p className="text-muted-foreground text-sm">{empty}</p>
+    <EmptySection>{empty}</EmptySection>
   ) : (
     <ul className="divide-y rounded-lg border bg-card" aria-label="Tasks">
       {tasks.data.items.map((t) => (
