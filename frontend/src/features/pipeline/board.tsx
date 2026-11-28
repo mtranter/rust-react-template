@@ -60,6 +60,8 @@ export function JobPicker({
 
 /** Applications as a board, a column per stage, for one job or every job. */
 export function PipelineBoard({ jobId }: { jobId?: string }) {
+  const { move, dialog } = useStageMove();
+  const [dragging, setDragging] = useState<ApplicationResponse>();
   const applications = useQuery(
     getPipelineApplicationsOptions({ query: { limit: 100, jobId, sort: ["-stageChangedAt"] } }),
   );
@@ -72,26 +74,85 @@ export function PipelineBoard({ jobId }: { jobId?: string }) {
       </p>
     );
   if (applications.isPending) return <p className="text-muted-foreground">Loading…</p>;
+  const items = applications.data.items;
   return (
     <div className="grid auto-cols-[minmax(10.5rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
-      {stages.map((stage) => {
-        const items = applications.data.items.filter((a) => a.stage === stage);
-        return (
-          <section
-            key={stage}
-            aria-label={stageLabels[stage]}
-            className="space-y-2 rounded-lg bg-muted/50 p-2"
-          >
-            <h2 className="flex items-baseline justify-between px-1 text-sm font-medium">
-              {stageLabels[stage]} <span className="text-muted-foreground">{items.length}</span>
-            </h2>
-            {items.map((application) => (
-              <ApplicationCard key={application.id} application={application} showJob={!jobId} />
-            ))}
-          </section>
-        );
-      })}
+      {stages.map((stage) => (
+        <StageColumn
+          key={stage}
+          stage={stage}
+          items={items.filter((a) => a.stage === stage)}
+          showJob={!jobId}
+          dragging={dragging}
+          onDragChange={setDragging}
+          onDrop={(id) => {
+            const application = items.find((a) => a.id === id);
+            if (application) move(application, stage);
+          }}
+        />
+      ))}
+      {dialog}
     </div>
+  );
+}
+
+const dragType = "application/x-pipeline-application";
+
+function StageColumn({
+  stage,
+  items,
+  showJob,
+  dragging,
+  onDragChange,
+  onDrop,
+}: {
+  stage: StageDto;
+  items: ApplicationResponse[];
+  showJob: boolean;
+  dragging?: ApplicationResponse;
+  onDragChange: (application: ApplicationResponse | undefined) => void;
+  onDrop: (applicationId: string) => void;
+}) {
+  const [over, setOver] = useState(false);
+  const accepts = dragging != null && dragging.stage !== stage;
+  return (
+    <section
+      aria-label={stageLabels[stage]}
+      className={cn(
+        "space-y-2 rounded-lg bg-muted/50 p-2 transition-colors",
+        accepts && "outline-2 outline-dashed outline-border",
+        accepts && over && "bg-primary/10 outline-primary",
+      )}
+      onDragOver={(e) => {
+        if (!accepts || !e.dataTransfer.types.includes(dragType)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        setOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        onDragChange(undefined);
+        const id = e.dataTransfer.getData(dragType);
+        if (id) onDrop(id);
+      }}
+    >
+      <h2 className="flex items-baseline justify-between px-1 text-sm font-medium">
+        {stageLabels[stage]} <span className="text-muted-foreground">{items.length}</span>
+      </h2>
+      {items.map((application) => (
+        <ApplicationCard
+          key={application.id}
+          application={application}
+          showJob={showJob}
+          dragged={dragging?.id === application.id}
+          onDragChange={onDragChange}
+        />
+      ))}
+    </section>
   );
 }
 
@@ -151,13 +212,28 @@ function sinceText(iso: string): string {
 function ApplicationCard({
   application,
   showJob,
+  dragged,
+  onDragChange,
 }: {
   application: ApplicationResponse;
   showJob: boolean;
+  dragged: boolean;
+  onDragChange: (application: ApplicationResponse | undefined) => void;
 }) {
   const candidate = application.candidateName ?? "Unknown candidate";
+  const draggable = application.stage !== "placed";
   return (
-    <Card size="sm">
+    <Card
+      size="sm"
+      draggable={draggable}
+      className={cn(draggable && "cursor-grab active:cursor-grabbing", dragged && "opacity-50")}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(dragType, application.id);
+        e.dataTransfer.effectAllowed = "move";
+        onDragChange(application);
+      }}
+      onDragEnd={() => onDragChange(undefined)}
+    >
       <CardHeader>
         <CardTitle>
           <Link
@@ -189,11 +265,14 @@ function ApplicationCard({
   );
 }
 
-/** The application's stage, as a select that moves it (asking the salary an offer needs). */
-function StageControl({ application }: { application: ApplicationResponse }) {
+/**
+ * Moving applications between stages, asking first for the salary an offer needs.
+ * The board's drops and each card's select share it, so both ask and report alike.
+ */
+function useStageMove() {
   const queryClient = useQueryClient();
-  const [asking, setAsking] = useState<StageDto | undefined>();
-  const move = useMutation({
+  const [asking, setAsking] = useState<{ application: ApplicationResponse; stage: StageDto }>();
+  const mutation = useMutation({
     ...putPipelineApplicationsByIdStageMutation(),
     meta: { reports: ["precondition_failed", "validation_error"] },
     onSettled: () => queryClient.invalidateQueries({ queryKey: getPipelineApplicationsQueryKey() }),
@@ -205,12 +284,33 @@ function StageControl({ application }: { application: ApplicationResponse }) {
           : errorMessage(error),
       }),
   });
-  const send = (stage: StageDto, salary?: number) =>
-    move.mutateAsync({
+  const send = (application: ApplicationResponse, stage: StageDto, salary?: number) =>
+    mutation.mutateAsync({
       path: { id: application.id },
       headers: ifMatch(application.version),
       body: { stage, salary },
     });
+  const move = (application: ApplicationResponse, stage: StageDto) => {
+    if (stage === application.stage || application.stage === "placed") return;
+    if (stage === "offer" || (needsSalary(stage) && application.salary == null))
+      setAsking({ application, stage });
+    else void send(application, stage).catch(() => {});
+  };
+  const dialog = asking && (
+    <SalaryDialog
+      stage={asking.stage}
+      candidate={asking.application.candidateName ?? "Unknown candidate"}
+      initial={asking.application.salary}
+      onClose={() => setAsking(undefined)}
+      onSave={(salary) => send(asking.application, asking.stage, salary)}
+    />
+  );
+  return { move, dialog, isPending: mutation.isPending };
+}
+
+/** The application's stage, as a select that moves it (asking the salary an offer needs). */
+function StageControl({ application }: { application: ApplicationResponse }) {
+  const { move, dialog, isPending } = useStageMove();
   const candidate = application.candidateName ?? "Unknown candidate";
   if (application.stage === "placed") return <Badge variant="success">Placed</Badge>;
   return (
@@ -219,13 +319,8 @@ function StageControl({ application }: { application: ApplicationResponse }) {
         aria-label={`Stage of ${candidate}`}
         className="w-full"
         value={application.stage}
-        disabled={move.isPending}
-        onChange={(e) => {
-          const stage = e.target.value as StageDto;
-          if (stage === "offer" || (needsSalary(stage) && application.salary == null))
-            setAsking(stage);
-          else void send(stage).catch(() => {});
-        }}
+        disabled={isPending}
+        onChange={(e) => move(application, e.target.value as StageDto)}
       >
         {stages.map((s) => (
           <NativeSelectOption key={s} value={s}>
@@ -233,15 +328,7 @@ function StageControl({ application }: { application: ApplicationResponse }) {
           </NativeSelectOption>
         ))}
       </NativeSelect>
-      {asking && (
-        <SalaryDialog
-          stage={asking}
-          candidate={candidate}
-          initial={application.salary}
-          onClose={() => setAsking(undefined)}
-          onSave={(salary) => send(asking, salary)}
-        />
-      )}
+      {dialog}
     </>
   );
 }
