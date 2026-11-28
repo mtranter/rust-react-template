@@ -1,0 +1,4 @@
+apiVersion: auth.flagrante.io/v1
+defaultGrants:
+  - { role: user, resource: application, actions: ["*"] }
+  - { role: admin, resource: application, actions: ["*"] }

@@ -1,0 +1,12 @@
+apiVersion: auth.flagrante.io/v1
+labels:
+  module: Pipeline
+  resources:
+    - resource: application
+      label: Pipeline
+      actions:
+        create: Create
+        view: View
+        rename: Rename
+        list: List
+        search: Search
