@@ -22,6 +22,7 @@ Coordinator log. Built by a swarm of workers, one module (backend crate + fronte
 - No external integrations (job boards, LinkedIn) in this pass.
 
 ## Log
+- 11:38 giraffe done (c35d8d5): registered clients and candidates, added the Recruitment app with both Areas and the clients UI (4 tests pass). openapi.json is not regenerated yet (crm didn't compile at the time). Test linking OOM-killed under concurrent builds, so workers now use CARGO_BUILD_JOBS=2.
 - 11:29 candidates backend committed (6e979aa, 23 tests pass). Topic `candidates.candidate.v1`, keyed by candidate id, retention 7d. Events `candidates.candidate_registered` and `candidates.candidate_updated` carry Candidate {id, name, email?, skills[], seniority junior..principal, location, remotePreference onsite|hybrid|remote, salaryExpectation?, status active|passive|placed|archived}. Private notes are not published. Final MODULE numbers: jobs=5, crm=6.
 - 11:28 Phase 2 workers auto-spawned: ladybug (crm, MODULE=6) and hamster (jobs, MODULE=5). The next free MODULE is 7.
 - 11:27 clients backend committed (fb56767, 30 tests pass). Topic `clients.client.v1`, keyed by client id. Events `clients.client_created` and `clients.client_updated` carry Client {id, name, industry?, feeBasisPoints, status prospect|active|dormant, owner?, contacts[{id,name,title?}]}. Frontend and shared registration still pending.
