@@ -7,7 +7,6 @@ import {
   putCrmTasksByIdDoneMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { CrmDueDto, CrmSubjectDto, CrmTaskResponse } from "@/api/types.gen";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -113,7 +112,7 @@ export function TaskList({
   return tasks.data.items.length === 0 ? (
     <p className="text-muted-foreground text-sm">{empty}</p>
   ) : (
-    <ul className="divide-y rounded-lg border" aria-label="Tasks">
+    <ul className="divide-y rounded-lg border bg-card" aria-label="Tasks">
       {tasks.data.items.map((t) => (
         <TaskRow key={t.id} task={t} showSubject={!subject} />
       ))}
@@ -140,7 +139,7 @@ function TaskRow({ task, showSubject }: { task: CrmTaskResponse; showSubject: bo
   return (
     <li className="flex items-start gap-3 p-3">
       <Checkbox
-        className="mt-1"
+        className="mt-0.5"
         checked={task.done}
         disabled={setDone.isPending}
         aria-label={`${task.done ? "Reopen" : "Complete"} ${task.title}`}
@@ -154,13 +153,18 @@ function TaskRow({ task, showSubject }: { task: CrmTaskResponse; showSubject: bo
       />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={task.done ? "text-muted-foreground line-through" : "font-medium"}>
+          <span
+            className={
+              task.done ? "text-muted-foreground text-sm line-through" : "font-medium text-sm"
+            }
+          >
             {task.title}
           </span>
-          {overdue && <Badge variant="destructive">Overdue</Badge>}
         </div>
-        <div className="text-sm text-muted-foreground">
-          Due {formatDate(`${task.dueOn}T00:00:00Z`)}
+        <div className="text-xs text-muted-foreground">
+          <span className={overdue ? "font-medium text-destructive" : undefined}>
+            {overdue ? "Overdue since" : "Due"} {formatDate(`${task.dueOn}T00:00:00Z`)}
+          </span>
           {showSubject && task.subject && <> · {subjectName(task.subject)}</>} · {task.owner}
         </div>
         {task.notes && <p className="whitespace-pre-wrap text-sm">{task.notes}</p>}
@@ -173,9 +177,11 @@ function TaskRow({ task, showSubject }: { task: CrmTaskResponse; showSubject: bo
 export function NewTaskDialog({
   subject,
   variant = "default",
+  size = "default",
 }: {
   subject?: PickedSubject;
-  variant?: "default" | "outline";
+  variant?: "default" | "outline" | "ghost";
+  size?: "default" | "sm";
 } = {}) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -224,7 +230,7 @@ export function NewTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant={variant} />}>
+      <DialogTrigger render={<Button variant={variant} size={size} />}>
         <PlusIcon /> {subject ? "Add follow-up" : "New task"}
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">

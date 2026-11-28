@@ -4,7 +4,6 @@ import {
   getCrmActivitiesQueryKey,
 } from "@/api/@tanstack/react-query.gen";
 import type { CrmActivityKindDto, CrmActivityResponse, CrmSubjectDto } from "@/api/types.gen";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { isPreconditionFailed } from "@/lib/api-errors";
@@ -70,9 +69,13 @@ export function ActivityTimeline({
       {items.length === 0 ? (
         <p className="text-muted-foreground">Nothing logged yet.</p>
       ) : (
-        <ol className="divide-y rounded-lg border">
+        <ol className="relative space-y-5 before:absolute before:top-2 before:bottom-2 before:left-[0.9375rem] before:w-px before:bg-border">
           {items.map((a) => (
-            <ActivityRow key={a.id} activity={a} showSubject={!subject} />
+            <ActivityRow
+              key={a.id}
+              activity={a}
+              showSubject={!subject && !(clientId && a.subject.id === clientId)}
+            />
           ))}
         </ol>
       )}
@@ -117,14 +120,17 @@ function ActivityRow({
     },
   });
   return (
-    <li className="flex gap-3 p-3">
-      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{activity.summary}</span>
-          <Badge variant="secondary">{activityKindLabels[activity.kind]}</Badge>
-        </div>
-        <div className="text-sm text-muted-foreground">
+    <li className="group relative flex gap-3">
+      <span
+        className="relative flex size-8 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground"
+        title={activityKindLabels[activity.kind]}
+      >
+        <Icon className="size-4" aria-hidden />
+        <span className="sr-only">{activityKindLabels[activity.kind]}</span>
+      </span>
+      <div className="min-w-0 flex-1 space-y-0.5 pt-1">
+        <p className="font-medium text-sm">{activity.summary}</p>
+        <div className="text-xs text-muted-foreground">
           {showSubject && (
             <>
               {subjectKindLabels[activity.subject.kind]}: {subjectName(activity.subject)} ·{" "}
@@ -132,11 +138,14 @@ function ActivityRow({
           )}
           <time dateTime={activity.occurredAt}>{formatDateTime(activity.occurredAt)}</time>
         </div>
-        {activity.body && <p className="whitespace-pre-wrap text-sm">{activity.body}</p>}
+        {activity.body && (
+          <p className="whitespace-pre-wrap pt-1 text-muted-foreground text-sm">{activity.body}</p>
+        )}
       </div>
       <Button
         variant="ghost"
         size="icon-sm"
+        className="text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
         aria-label={`Delete ${activity.summary}`}
         disabled={remove.isPending}
         onClick={() =>

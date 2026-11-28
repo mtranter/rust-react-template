@@ -1,6 +1,10 @@
+import { cn } from "cn";
 import type { ReactNode } from "react";
 
-/** One titled part of a record's page: what it holds, with the actions on it beside its title. */
+/**
+ * One titled part of a record's page. Its actions are small and quiet, so the page's one primary
+ * action stays the loudest thing on it.
+ */
 export function RecordSection({
   title,
   count,
@@ -13,40 +17,54 @@ export function RecordSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="space-y-3">
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-        <h2 className="font-heading text-lg font-semibold">
+    <section aria-label={title} className="space-y-2.5">
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+        <h2 className="font-heading text-base font-semibold">
           {title}
-          {count != null && <span className="ml-2 text-muted-foreground text-sm">{count}</span>}
+          {count != null && (
+            <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">{count}</span>
+          )}
         </h2>
-        {actions && <div className="flex items-center gap-2">{actions}</div>}
+        {actions && <div className="-mr-2 flex items-center gap-1">{actions}</div>}
       </div>
       {children}
     </section>
   );
 }
 
-/** A record's facts as label and value, skipping any it doesn't have. */
-export function Facts({ items }: { items: [label: string, value: ReactNode][] }) {
+/**
+ * The few facts someone opening the record looks for first, as a strip under its title: each a
+ * small label over its value. Facts it doesn't have are left out.
+ */
+export function RecordSummary({ items }: { items: [label: string, value: ReactNode][] }) {
   const shown = items.filter(([, value]) => value != null && value !== "" && value !== false);
+  if (shown.length === 0) return null;
   return (
-    <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-2 text-sm">
+    <dl className="-mt-2 flex flex-wrap gap-x-10 gap-y-3 border-y py-3">
       {shown.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 break-words">{value}</dd>
+        <div key={label} className="min-w-0 space-y-0.5">
+          <dt className="text-muted-foreground text-xs">{label}</dt>
+          <dd className="min-w-0 break-words font-medium text-sm">{value}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
-/** A record page's body: the work about it on the left, its details on the right. */
+/**
+ * A record page's body: the work on it in the main column, on the page's own surface; what
+ * supports it (notes, follow-ups) in a tinted side panel, so the two read as different in kind.
+ * On a narrow screen the panel comes first: what is due shouldn't sit below the whole history.
+ */
 export function RecordLayout({ main, side }: { main: ReactNode; side: ReactNode }) {
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="min-w-0 space-y-8">{main}</div>
-      <aside className="min-w-0 space-y-8">{side}</aside>
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="order-2 min-w-0 space-y-8 lg:order-1">{main}</div>
+      <aside
+        className={cn("order-1 min-w-0 space-y-6 rounded-xl bg-muted/60 p-4 md:p-5 lg:order-2")}
+      >
+        {side}
+      </aside>
     </div>
   );
 }

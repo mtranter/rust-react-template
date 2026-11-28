@@ -25,8 +25,11 @@ if (!origin) throw new Error("vite didn't say where it listens");
 
 const browser = await chromium.launch();
 const failed: string[] = [];
+// `pnpm run screens -- recruitment-` shoots only the scenarios whose names hold one of the args.
+const only = process.argv.slice(2).filter((arg) => arg !== "--");
 try {
   for (const scenario of scenarios) {
+    if (only.length > 0 && !only.some((part) => scenario.name.includes(part))) continue;
     for (const [width, viewport] of Object.entries(widths)) {
       const shot = `${scenario.name}.${width}`;
       const context = await browser.newContext({ viewport, locale: "en-US", timezoneId: "UTC" });

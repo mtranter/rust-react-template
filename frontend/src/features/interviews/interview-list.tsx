@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { isUnavailable } from "@/lib/api-errors";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { useState } from "react";
 import {
   CancelInterviewButton,
@@ -66,7 +67,7 @@ export function InterviewList({
   if (interviews.data.items.length === 0)
     return <p className="text-muted-foreground text-sm">{empty}</p>;
   return (
-    <ul className="divide-y rounded-lg border" aria-label="Interviews">
+    <ul className="divide-y rounded-lg border bg-card" aria-label="Interviews">
       {interviews.data.items.map((interview) => (
         <InterviewRow
           key={interview.id}
@@ -96,12 +97,19 @@ function InterviewRow({
 }) {
   const { outcome, status } = interview;
   return (
-    <li className="flex flex-wrap items-center gap-3 p-3">
+    <li
+      className={cn(
+        "flex items-center gap-3 p-3",
+        status !== "scheduled" && "text-muted-foreground",
+      )}
+    >
+      <DateBlock iso={interview.scheduledAt} quiet={status !== "scheduled"} />
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">
-            {when(interview.scheduledAt)} · {kindLabels[interview.kind]}
+          <span className={cn("font-medium text-sm", status === "scheduled" && "text-foreground")}>
+            {kindLabels[interview.kind]}
           </span>
+          <span className="text-muted-foreground text-xs">{timeOf(interview.scheduledAt)}</span>
           {outcome ? (
             <Badge variant={outcomeVariants[outcome]}>{outcomeLabels[outcome]}</Badge>
           ) : (
@@ -110,7 +118,7 @@ function InterviewRow({
             )
           )}
         </div>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-xs">
           {showCandidate && interview.candidateId && (
             <>
               <Link
@@ -146,4 +154,30 @@ function InterviewRow({
       </div>
     </li>
   );
+}
+
+/** A day as a recruiter scans a list of them: the date large, its month small above. */
+function DateBlock({ iso, quiet }: { iso: string; quiet: boolean }) {
+  const d = new Date(iso);
+  return (
+    <time
+      dateTime={iso}
+      title={when(iso)}
+      className={cn(
+        "flex w-11 shrink-0 flex-col items-center rounded-md border py-1 leading-none",
+        quiet ? "bg-transparent" : "bg-background",
+      )}
+    >
+      <span className="text-[0.65rem] text-muted-foreground">
+        {d.toLocaleDateString(undefined, { month: "short" })}
+      </span>
+      <span className={cn("font-heading font-semibold text-lg", !quiet && "text-foreground")}>
+        {d.getDate()}
+      </span>
+    </time>
+  );
+}
+
+function timeOf(iso: string): string {
+  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }

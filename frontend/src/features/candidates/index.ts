@@ -4,4 +4,9 @@ export { type CandidateFilters, CandidatesTable, candidateSortKeys } from "./can
 export { remoteLabels, seniorityLabels, statusLabels } from "./labels";
 export { type CandidatesSearch, validateCandidatesSearch } from "./candidates-search";
 export { EditCandidateDialog } from "./candidate-dialogs";
-export { CandidateFacts, CandidateHeadline, useCandidate } from "./candidate-record";
+export {
+  CandidateHeadline,
+  CandidateNotes,
+  CandidateSummary,
+  useCandidate,
+} from "./candidate-record";

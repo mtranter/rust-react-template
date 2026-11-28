@@ -1,6 +1,6 @@
 import { getJobsByIdOptions, getJobsOptions } from "@/api/@tanstack/react-query.gen";
 import type { JobResponse } from "@/api/types.gen";
-import { Facts } from "@/components/record-section";
+import { RecordSummary } from "@/components/record-section";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -22,34 +22,42 @@ export function JobHeadline({ job }: { job: JobResponse }) {
       >
         {job.clientName ?? "Unknown client"}
       </Link>
-      {[job.location, workplaceLabels[job.workplace]].filter(Boolean).join(" · ")}
+      {job.location}
     </span>
   );
 }
 
-export function JobFacts({ job }: { job: JobResponse }) {
+/** What a recruiter checks first about a job, as the strip under its title. */
+export function JobSummary({ job }: { job: JobResponse }) {
   return (
-    <div className="space-y-4">
-      <Facts
-        items={[
-          ["Salary", salaryBand(job.salaryMin, job.salaryMax)],
-          [
-            "Opened",
-            new Date(job.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" }),
-          ],
-        ]}
-      />
-      {job.requiredSkills.length > 0 && (
-        <div className="flex flex-wrap gap-1" aria-label="Required skills">
-          {job.requiredSkills.map((skill) => (
-            <Badge key={skill} variant="outline">
-              {skill}
-            </Badge>
-          ))}
-        </div>
-      )}
-      {job.description && <p className="whitespace-pre-wrap text-sm">{job.description}</p>}
-    </div>
+    <RecordSummary
+      items={[
+        ["Salary", salaryBand(job.salaryMin, job.salaryMax)],
+        ["Works", workplaceLabels[job.workplace]],
+        [
+          "Needs",
+          job.requiredSkills.length > 0 && (
+            <span className="flex flex-wrap gap-1">
+              {job.requiredSkills.map((skill) => (
+                <Badge key={skill} variant="secondary">
+                  {skill}
+                </Badge>
+              ))}
+            </span>
+          ),
+        ],
+        ["Opened", new Date(job.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })],
+      ]}
+    />
+  );
+}
+
+/** The job's description, as the client wrote it. */
+export function JobBrief({ job }: { job: JobResponse }) {
+  return job.description ? (
+    <p className="whitespace-pre-wrap text-sm">{job.description}</p>
+  ) : (
+    <p className="text-muted-foreground text-sm">No description yet: add it with Edit.</p>
   );
 }
 
@@ -68,7 +76,7 @@ export function ClientJobs({ clientId }: { clientId: string }) {
   if (jobs.data.items.length === 0)
     return <p className="text-muted-foreground text-sm">No jobs for this client yet.</p>;
   return (
-    <ul className="divide-y rounded-lg border" aria-label="Jobs">
+    <ul className="divide-y rounded-lg border bg-card" aria-label="Jobs">
       {jobs.data.items.map((job) => (
         <li key={job.id} className="flex flex-wrap items-center gap-3 p-3">
           <div className="min-w-0 flex-1">

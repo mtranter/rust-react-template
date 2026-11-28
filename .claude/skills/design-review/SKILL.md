@@ -25,7 +25,7 @@ Extends `frontend/AGENTS.md`. If this file and the code disagree, the code wins:
 | No page for one thing; edit is a pencil in a row | A record page per core entity, under its area (`/<app>/<area>/$id`). |
 | App opens on an arbitrary list | It opens where the user's job starts (see **Starting screen**). |
 | Things that belong to a record live in other areas | Show them on the record, scoped by the filter the API already has. |
-| Dialogs ask for context the screen already knows | Prefill it **and fix it** (section 4). |
+| Dialogs ask for context the screen already knows | Prefill it **and fix it** (section 5). |
 | Creating something leaves you on the list | Go to the new record. |
 | A list shows state but not what matters about it | Where the data has time or status, surface what the user would otherwise work out: age in a state, lateness, counts, sorted by what needs attention. Only where it means something to them. |
 | Sidebar areas in module or alphabetical order | Order by use: the starting screen first, then what the user works in most, then reference data, then logs, reports and settings. |
@@ -41,11 +41,24 @@ Extends `frontend/AGENTS.md`. If this file and the code disagree, the code wins:
   - If none fits, keep the main list as the start and improve it. Don't invent a dashboard.
 
   Each row on it is actionable in place or links to its record. Its `needs` is the action its main section uses.
-- **Record page** (`Page` with the record's name as title, a one-line headline as `description` (status badge, the key facts, a link to its parent)). Primary actions sit on the right: the actions most often taken on it, then a labelled Edit. The body uses `RecordLayout`: **what belongs to it or happens to it** in the main column (its child or related records, each a `RecordSection` with its own create action, and any history the app keeps) and **facts about it** in the side column. Sections exist only for relationships the data has. A record with no children is a narrow `Page` of facts, and that is fine. A missing id renders "No such X", not an error toast.
+- **Record page** (`Page` with the record's name as title and a one-line headline as `description`, laid out as in section 4). The body uses `RecordLayout`: **what belongs to it or happens to it** in the main column (its child or related records, each a `RecordSection` with its own create action, and any history the app keeps) and **facts about it** in the side column. Sections exist only for relationships the data has. A record with no children is a narrow `Page` of facts, and that is fine. A missing id renders "No such X", not an error toast.
 - **Scoped building blocks.** Rather than new components per page, give existing feature components an optional scope prop and pass it through to the API's filters (a parent's id, a status, a time window). When scoped, a row hides the column the context already names (no "Parent: X" on X's page). Each gets a short `empty` message saying what absence means in that context.
-- **Shared pieces** live in `src/components/`: `record-section.tsx` (`RecordSection`, `Facts`, `RecordLayout`), `record-link.tsx` (an entity name as a link, plain "Unknown" while a projection lacks it), `fixed-field.tsx`. Features never import each other: a record page in `src/pages/` composes several features.
+- **Shared pieces** live in `src/components/`: `record-section.tsx` (`RecordSection`, `RecordSummary`, `RecordLayout`), `record-link.tsx` (an entity name as a link, plain "Unknown" while a projection lacks it), `fixed-field.tsx`. Features never import each other: a record page in `src/pages/` composes several features.
 
-## 4. Context fixes fields
+## 4. Hierarchy on a record page
+
+A page where every section is a bordered box of the same weight reads as flat and disorganised. Give the page an order the eye follows, using only the theme's own tokens:
+
+- **Three tiers of content.** First the *identity*: the title, plus a headline of status and one or two facts. Second a **summary strip** (`RecordSummary`): the handful of facts people open the record for, as small labels over values between two rules. Then the *body*. Facts that are only looked up occasionally go lower or into the edit form, not into the strip.
+- **Two kinds of body, two surfaces.** The main column (what belongs to or happens to the record) sits on the page's own background, with lists in `bg-card` boxes. The side column (what supports it: notes, follow-ups) is a tinted panel (`bg-muted/60`, rounded). Tint, not another border, is what tells them apart.
+- **Three tiers of action.** One filled primary per page: the action that moves the record forward. Next, outline buttons for other page-level actions, with Edit labelled. Section actions are `ghost` and `size="sm"` beside the section title. Per-row actions are icon-only, and destructive ones show only on hover or focus. Feature dialog triggers take `variant` and `size` props so pages can set their tier.
+- **Two tiers of text per row.** The title is `text-sm font-medium`, and everything about it (dates, owners, counts) is `text-xs text-muted-foreground`. Section titles are `text-base font-semibold`, quieter than the page title and louder than rows.
+- **Shape follows content.** A time-ordered log is a timeline (a rail with an icon per kind), not a boxed table. Dated items lead with a date block (the month small, the day large). Progress through ordered states is a segmented bar, not only a select. Status words that matter go inline in colour ("Overdue since Nov 26") rather than as another badge.
+- Done or past items are muted. What still needs action keeps full contrast.
+- Don't repeat the context: a row on the record's own page omits the record's name.
+- **On a phone** the side panel comes first (`order-*`). What is due must not sit below a long history.
+
+## 5. Context fixes fields
 
 A dialog opened from a screen inherits that screen's context, and **what the screen decided, the user can't change**. Creating something for record B from record A's page makes no sense.
 
@@ -55,22 +68,21 @@ A dialog opened from a screen inherits that screen's context, and **what the scr
 - The same dialog opened from a list page stays free. One component, an optional `scope` or `fixed` prop.
 - Button labels follow the context: the verb the user would say for that action on that record, rather than a generic "New" or "Create".
 
-## 5. Smaller rules that keep coming up
+## 6. Smaller rules that keep coming up
 
-- Prefer outline buttons for secondary record actions and one primary (filled) button per page.
 - Show money, dates and durations as people read them. Use the user's locale.
 - Don't filter a picker's options more strictly than the record you came from allows. An "active only" picker breaks the dialog on an archived record's own page.
 - An existing scenario whose `shows` finds a table `cell` by name breaks once names become links (the cell's accessible name grows). Find the `link` instead.
 - A native `<option>` is never "visible" to Playwright. Wait for it with `{ state: "attached" }` and make `shows` the field.
 
-## 6. Verify
+## 7. Verify
 
 - A test per new route in `src/test/<app>-records.test.tsx`, over MSW handlers that record each query. Assert that the page **sends the scope** (the `…Id` and `subjectId` filters), that names link to the right `href`, and that each fixed field is `readonly` with no clear button.
-- A scenario per starting screen, per record page and per context-fixed dialog, over one consistent fixture world (the same few records across scenarios, with any dates relative to now so time-based states stay true). Run `pnpm run screens` and **look at** desktop and phone. A screen that passes but crams, truncates or puts focus on a fixed field is not done.
+- A scenario per starting screen, per record page and per context-fixed dialog, over one consistent fixture world (the same few records across scenarios, with any dates relative to now so time-based states stay true). Run `pnpm run screens` (`pnpm run screens -- <name part>` shoots only matching scenarios, for quick iteration) and **look at** desktop and phone. A screen that passes but crams, truncates or puts focus on a fixed field is not done.
 - `make check-changed` before calling it done. Record what changed, and what needs backend support next, in the app's notes.
 
 A worked example, of a work-driven app, is the recruitment app on the `recruitment` branch: `src/pages/recruitment-desk-page.tsx`, `src/pages/recruitment-records.tsx`, `src/test/recruitment-records.test.tsx` and `screens/recruitment-scenarios.ts`.
 
-## 7. What usually needs the backend
+## 8. What usually needs the backend
 
 Note these rather than faking them in the SPA: matching (suggesting records that fit another), drag and drop moves that need a bulk or ordered endpoint, global search across entities in Go to, derived fields on a list (a count, a latest date), and lists over 100 items in pickers (they need search).

@@ -36,9 +36,11 @@ function errorsOf(errors: unknown[]) {
 export function LogActivityDialog({
   subject,
   variant = "default",
+  size = "default",
 }: {
   subject?: PickedSubject;
-  variant?: "default" | "outline";
+  variant?: "default" | "outline" | "ghost";
+  size?: "default" | "sm";
 }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -83,7 +85,7 @@ export function LogActivityDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant={variant} />}>
+      <DialogTrigger render={<Button variant={variant} size={size} />}>
         <PlusIcon /> Log activity
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">

@@ -37,13 +37,15 @@ export function NewApplicationDialog({
   fixedName,
   label = "Add candidate",
   variant = "default",
+  size = "default",
 }: {
   jobId?: string;
   candidateId?: string;
   /** The preselected candidate's or job's name, shown fixed: the screen opening it decided it. */
   fixedName?: string;
   label?: string;
-  variant?: "default" | "outline";
+  variant?: "default" | "outline" | "ghost";
+  size?: "default" | "sm";
 }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -117,7 +119,7 @@ export function NewApplicationDialog({
         }
       }}
     >
-      <DialogTrigger render={<Button variant={variant} />}>
+      <DialogTrigger render={<Button variant={variant} size={size} />}>
         <PlusIcon /> {label}
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">

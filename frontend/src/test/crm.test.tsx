@@ -66,7 +66,7 @@ test("my overdue task is shown and completed at its version", async () => {
     }),
   );
   renderAt("/recruitment/tasks");
-  expect(await screen.findByText("Overdue")).toBeInTheDocument();
+  expect(await screen.findByText(/^Overdue since/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("checkbox", { name: "Complete Send Ada the spec" }));
   await waitFor(() => expect(sent).toEqual([{ body: { done: true }, ifMatch: '"3"' }]));
 });

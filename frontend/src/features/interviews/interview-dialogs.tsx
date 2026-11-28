@@ -72,10 +72,12 @@ export function ScheduleInterviewDialog({
   applicationId,
   scope,
   variant = "default",
+  size = "default",
 }: {
   applicationId?: string;
   scope?: InterviewScope;
-  variant?: "default" | "outline";
+  variant?: "default" | "outline" | "ghost";
+  size?: "default" | "sm";
 }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -86,7 +88,7 @@ export function ScheduleInterviewDialog({
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant={variant} />}>
+      <DialogTrigger render={<Button variant={variant} size={size} />}>
         <PlusIcon /> Schedule interview
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">

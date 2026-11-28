@@ -1,15 +1,17 @@
 import { Page } from "@/components/page";
 import { RecordLayout, RecordSection } from "@/components/record-section";
 import {
-  CandidateFacts,
   CandidateHeadline,
+  CandidateNotes,
+  CandidateSummary,
   EditCandidateDialog,
   useCandidate,
 } from "@/features/candidates";
 import {
   ClientContacts,
-  ClientFacts,
   ClientHeadline,
+  ClientNotes,
+  ClientSummary,
   EditClientDialog,
   useClient,
 } from "@/features/clients";
@@ -18,8 +20,9 @@ import { InterviewList, ScheduleInterviewDialog } from "@/features/interviews";
 import {
   ClientJobs,
   EditJobDialog,
-  JobFacts,
+  JobBrief,
   JobHeadline,
+  JobSummary,
   NewJobDialog,
   useJob,
 } from "@/features/jobs";
@@ -52,7 +55,10 @@ function Loading() {
   );
 }
 
-/** Everything about one candidate: where they're up for, interviews, follow-ups and history. */
+/**
+ * Everything about one candidate. The summary strip answers "who is this"; the main column is
+ * where the work on them happens; the side panel holds what supports it.
+ */
 export function CandidatePage() {
   const { candidate: id } = candidateRoute.useParams();
   const candidate = useCandidate(id);
@@ -67,25 +73,17 @@ export function CandidatePage() {
       description={<CandidateHeadline candidate={c} />}
       actions={
         <>
-          <LogActivityDialog subject={subject} variant="outline" />
           <EditCandidateDialog candidate={c} labelled />
+          <LogActivityDialog subject={subject} variant="outline" />
+          <NewApplicationDialog candidateId={c.id} fixedName={c.name} label="Put forward" />
         </>
       }
     >
+      <CandidateSummary candidate={c} />
       <RecordLayout
         main={
           <>
-            <RecordSection
-              title="Applications"
-              actions={
-                <NewApplicationDialog
-                  candidateId={c.id}
-                  fixedName={c.name}
-                  label="Put forward"
-                  variant="outline"
-                />
-              }
-            >
+            <RecordSection title="Applications">
               <CandidateApplications candidateId={c.id} />
             </RecordSection>
             <RecordSection
@@ -93,7 +91,8 @@ export function CandidatePage() {
               actions={
                 <ScheduleInterviewDialog
                   scope={{ candidateId: c.id, name: c.name }}
-                  variant="outline"
+                  variant="ghost"
+                  size="sm"
                 />
               }
             >
@@ -106,18 +105,18 @@ export function CandidatePage() {
         }
         side={
           <>
-            <RecordSection title="Profile">
-              <CandidateFacts candidate={c} />
-            </RecordSection>
             <RecordSection
               title="Follow-ups"
-              actions={<NewTaskDialog subject={subject} variant="outline" />}
+              actions={<NewTaskDialog subject={subject} variant="ghost" size="sm" />}
             >
               <TaskList
                 view={{ mine: false, done: false }}
                 subject={subject}
                 empty="Nothing to follow up."
               />
+            </RecordSection>
+            <RecordSection title="Notes">
+              <CandidateNotes candidate={c} />
             </RecordSection>
           </>
         }
@@ -144,6 +143,7 @@ export function JobPage() {
         </>
       }
     >
+      <JobSummary job={j} />
       <RecordSection title="Pipeline">
         <PipelineBoard jobId={j.id} />
       </RecordSection>
@@ -152,7 +152,11 @@ export function JobPage() {
           <RecordSection
             title="Interviews"
             actions={
-              <ScheduleInterviewDialog scope={{ jobId: j.id, name: j.title }} variant="outline" />
+              <ScheduleInterviewDialog
+                scope={{ jobId: j.id, name: j.title }}
+                variant="ghost"
+                size="sm"
+              />
             }
           >
             <InterviewList jobId={j.id} empty="No interviews for this job yet." />
@@ -160,7 +164,7 @@ export function JobPage() {
         }
         side={
           <RecordSection title="Brief">
-            <JobFacts job={j} />
+            <JobBrief job={j} />
           </RecordSection>
         }
       />
@@ -183,18 +187,17 @@ export function ClientPage() {
       description={<ClientHeadline client={c} />}
       actions={
         <>
-          <LogActivityDialog subject={subject} variant="outline" />
           <EditClientDialog client={c} labelled />
+          <LogActivityDialog subject={subject} variant="outline" />
+          <NewJobDialog clientId={c.id} clientName={c.name} />
         </>
       }
     >
+      <ClientSummary client={c} />
       <RecordLayout
         main={
           <>
-            <RecordSection
-              title="Jobs"
-              actions={<NewJobDialog clientId={c.id} clientName={c.name} variant="outline" />}
-            >
+            <RecordSection title="Jobs">
               <ClientJobs clientId={c.id} />
             </RecordSection>
             <RecordSection title="History">
@@ -204,21 +207,21 @@ export function ClientPage() {
         }
         side={
           <>
-            <RecordSection title="Details">
-              <ClientFacts client={c} />
-            </RecordSection>
-            <RecordSection title="Contacts" count={c.contacts.length}>
-              <ClientContacts client={c} />
-            </RecordSection>
             <RecordSection
               title="Follow-ups"
-              actions={<NewTaskDialog subject={subject} variant="outline" />}
+              actions={<NewTaskDialog subject={subject} variant="ghost" size="sm" />}
             >
               <TaskList
                 view={{ mine: false, done: false }}
                 subject={subject}
                 empty="Nothing to follow up."
               />
+            </RecordSection>
+            <RecordSection title="Contacts" count={c.contacts.length}>
+              <ClientContacts client={c} />
+            </RecordSection>
+            <RecordSection title="Notes">
+              <ClientNotes client={c} />
             </RecordSection>
           </>
         }

@@ -24,6 +24,7 @@ import { errorMessage, isPreconditionFailed, isUnavailable } from "@/lib/api-err
 import { ifMatch } from "@/lib/if-match";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { useState } from "react";
 import { formatSalary, needsSalary, stageLabels, stages } from "./labels";
 
@@ -110,17 +111,18 @@ export function CandidateApplications({ candidateId }: { candidateId: string }) 
   if (applications.data.items.length === 0)
     return <p className="text-muted-foreground text-sm">Not put forward for any job yet.</p>;
   return (
-    <ul className="divide-y rounded-lg border" aria-label="Applications">
+    <ul className="divide-y rounded-lg border bg-card" aria-label="Applications">
       {applications.data.items.map((application) => (
-        <li key={application.id} className="flex flex-wrap items-center gap-3 p-3">
-          <div className="min-w-0 flex-1">
+        <li key={application.id} className="flex flex-wrap items-center gap-4 p-3">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <Link
               to="/recruitment/jobs/$job"
               params={{ job: application.jobId }}
-              className="font-medium hover:underline"
+              className="font-medium text-sm hover:underline"
             >
               {application.jobTitle ?? "Unknown job"}
             </Link>
+            <StageProgress stage={application.stage} />
             <p className="text-muted-foreground text-xs">
               {stageLabels[application.stage]} for {sinceText(application.stageChangedAt)}
               {application.salary != null && <> · {formatSalary(application.salary)}</>}
@@ -315,7 +317,7 @@ export function ApplicationsAtStage({ stage, empty }: { stage: StageDto; empty: 
   if (applications.data.items.length === 0)
     return <p className="text-muted-foreground text-sm">{empty}</p>;
   return (
-    <ul className="divide-y rounded-lg border" aria-label={stageLabels[stage]}>
+    <ul className="divide-y rounded-lg border bg-card" aria-label={stageLabels[stage]}>
       {applications.data.items.map((application) => (
         <li key={application.id} className="flex flex-wrap items-center gap-3 p-3">
           <div className="min-w-0 flex-1">
@@ -344,5 +346,30 @@ export function ApplicationsAtStage({ stage, empty }: { stage: StageDto; empty: 
         </li>
       ))}
     </ul>
+  );
+}
+
+/** How far an application has come, one segment per stage up to placed; a rejection shows red. */
+function StageProgress({ stage }: { stage: StageDto }) {
+  const steps = stages.filter((s) => s !== "rejected");
+  const reached = stage === "rejected" ? -1 : steps.indexOf(stage);
+  return (
+    <div className="flex max-w-64 gap-1" aria-hidden>
+      {steps.map((step, i) => (
+        <span
+          key={step}
+          className={cn(
+            "h-1 flex-1 rounded-full",
+            stage === "rejected"
+              ? "bg-destructive/30"
+              : i <= reached
+                ? stage === "placed"
+                  ? "bg-success"
+                  : "bg-primary"
+                : "bg-muted",
+          )}
+        />
+      ))}
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { getClientsByIdOptions } from "@/api/@tanstack/react-query.gen";
 import type { ClientResponse } from "@/api/types.gen";
-import { Facts } from "@/components/record-section";
+import { RecordSummary } from "@/components/record-section";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { MailIcon, PhoneIcon } from "lucide-react";
@@ -16,30 +16,37 @@ export function ClientHeadline({ client }: { client: ClientResponse }) {
   return (
     <span className="flex flex-wrap items-center gap-2">
       <Badge variant={statusVariant[client.status]}>{statusLabels[client.status]}</Badge>
-      {[client.industry, `${client.feeBasisPoints / 100}% fee`].filter(Boolean).join(" · ")}
+      {client.contacts.length === 1 ? "1 contact" : `${client.contacts.length} contacts`}
     </span>
   );
 }
 
-export function ClientFacts({ client }: { client: ClientResponse }) {
+/** What a recruiter checks first about a client, as the strip under its name. */
+export function ClientSummary({ client }: { client: ClientResponse }) {
   return (
-    <div className="space-y-4">
-      <Facts
-        items={[
-          [
-            "Website",
-            client.website && (
-              <a href={client.website} target="_blank" rel="noreferrer" className="hover:underline">
-                {client.website.replace(/^https?:\/\//, "")}
-              </a>
-            ),
-          ],
-          ["Fee", `${client.feeBasisPoints / 100}% of first-year salary`],
-          ["Owner", client.owner],
-        ]}
-      />
-      {client.notes && <p className="whitespace-pre-wrap text-sm">{client.notes}</p>}
-    </div>
+    <RecordSummary
+      items={[
+        ["Fee", `${client.feeBasisPoints / 100}% of first-year salary`],
+        ["Industry", client.industry],
+        [
+          "Website",
+          client.website && (
+            <a href={client.website} target="_blank" rel="noreferrer" className="hover:underline">
+              {client.website.replace(/^https?:\/\//, "")}
+            </a>
+          ),
+        ],
+        ["Owner", client.owner],
+      ]}
+    />
+  );
+}
+
+export function ClientNotes({ client }: { client: ClientResponse }) {
+  return client.notes ? (
+    <p className="whitespace-pre-wrap text-sm">{client.notes}</p>
+  ) : (
+    <p className="text-muted-foreground text-sm">No notes yet: add them with Edit.</p>
   );
 }
 
@@ -48,7 +55,7 @@ export function ClientContacts({ client }: { client: ClientResponse }) {
   if (client.contacts.length === 0)
     return <p className="text-muted-foreground text-sm">No contacts yet: add them with Edit.</p>;
   return (
-    <ul className="divide-y rounded-lg border text-sm" aria-label="Contacts">
+    <ul className="divide-y rounded-lg border bg-card text-sm" aria-label="Contacts">
       {client.contacts.map((c) => (
         <li key={c.id} className="space-y-1 p-3">
           <div>

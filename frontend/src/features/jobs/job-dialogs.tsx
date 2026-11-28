@@ -27,7 +27,13 @@ export function NewJobDialog({
   clientId,
   clientName,
   variant = "default",
-}: { clientId?: string; clientName?: string; variant?: "default" | "outline" } = {}) {
+  size = "default",
+}: {
+  clientId?: string;
+  clientName?: string;
+  variant?: "default" | "outline" | "ghost";
+  size?: "default" | "sm";
+} = {}) {
   const [open, setOpen] = useState(false);
   const created = useRef<string | undefined>(undefined);
   const navigate = useNavigate();
@@ -39,7 +45,7 @@ export function NewJobDialog({
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant={variant} />}>
+      <DialogTrigger render={<Button variant={variant} size={size} />}>
         <PlusIcon /> Open job
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
