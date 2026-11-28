@@ -9,13 +9,13 @@ use sqlx::PgPool;
 /// `fee()` computes it, summed in SQL.
 pub struct PgRevenueReports {
     pool: PgPool,
-    clients: Generations<()>,
+    client_copy: Generations<()>,
 }
 
 impl PgRevenueReports {
     pub fn new(pool: PgPool) -> Self {
-        let clients = Generations::new(pool.clone()).then((), &[COPY_CLIENTS]);
-        Self { pool, clients }
+        let client_copy = Generations::new(pool.clone()).then((), &[COPY_CLIENTS]);
+        Self { pool, client_copy }
     }
 }
 
@@ -26,7 +26,7 @@ impl RevenueReports for PgRevenueReports {
         from: Option<NaiveDate>,
         to: Option<NaiveDate>,
     ) -> AppResult<RevenueReport> {
-        self.clients.serving().await?;
+        self.client_copy.serving().await?;
         let by_month = sqlx::query!(
             r#"
             SELECT date_trunc('month', placed_on)::date AS "month!",
