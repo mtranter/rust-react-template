@@ -286,6 +286,7 @@ export function NewTaskDialog({
             {(field) => (
               <SubjectPicker
                 id="task-subject"
+                fixed={!!subject}
                 label="About (optional)"
                 value={field.state.value}
                 onChange={(v) => field.handleChange(v)}

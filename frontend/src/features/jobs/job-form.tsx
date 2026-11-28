@@ -1,6 +1,7 @@
 import { getClientsOptions } from "@/api/@tanstack/react-query.gen";
 import type { JobRequest, JobResponse, JobStatusDto, WorkplaceDto } from "@/api/types.gen";
 import { ChangedMeanwhileAlert } from "@/components/changed-meanwhile-alert";
+import { FixedField } from "@/components/fixed-field";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -77,8 +78,8 @@ function errorsOf(errors: unknown[]) {
 }
 
 /** Clients to pick from: the first hundred by name, which an agency's book fits in. */
-function useClientChoices() {
-  return useQuery(getClientsOptions({ query: { limit: 100, sort: ["name"] } }));
+function useClientChoices(enabled: boolean) {
+  return useQuery({ ...getClientsOptions({ query: { limit: 100, sort: ["name"] } }), enabled });
 }
 
 /** A requisition's whole details, for opening one or editing one in a dialog. */
@@ -87,15 +88,18 @@ export function JobForm({
   save,
   submitLabel,
   changedMeanwhile,
+  fixedClient,
   onSaved,
 }: {
   initial: JobValues;
+  /** The client's name when opened from its page: the client is shown, not chosen. */
+  fixedClient?: string;
   save: (body: JobRequest) => Promise<unknown>;
   submitLabel: string;
   changedMeanwhile?: boolean;
   onSaved: () => void;
 }) {
-  const clients = useClientChoices();
+  const clients = useClientChoices(!fixedClient);
   const form = useForm({
     defaultValues: initial,
     validators: {
@@ -169,31 +173,35 @@ export function JobForm({
       className="grid gap-4"
     >
       {changedMeanwhile && <ChangedMeanwhileAlert retry="save" subject="job" />}
-      <form.Field name="clientId">
-        {(field) => (
-          <Field data-invalid={field.state.meta.errors.length > 0}>
-            <FieldLabel htmlFor="job-clientId">Client</FieldLabel>
-            <NativeSelect
-              id="job-clientId"
-              className="w-full"
-              value={field.state.value}
-              onChange={(e) => field.handleChange(e.target.value)}
-              aria-invalid={field.state.meta.errors.length > 0}
-              aria-describedby="job-clientId-error"
-            >
-              <NativeSelectOption value="">
-                {clients.isPending ? "Loading clients…" : "Choose a client"}
-              </NativeSelectOption>
-              {clients.data?.items.map((c) => (
-                <NativeSelectOption key={c.id} value={c.id}>
-                  {c.name}
+      {fixedClient ? (
+        <FixedField id="job-clientId" label="Client" value={fixedClient} />
+      ) : (
+        <form.Field name="clientId">
+          {(field) => (
+            <Field data-invalid={field.state.meta.errors.length > 0}>
+              <FieldLabel htmlFor="job-clientId">Client</FieldLabel>
+              <NativeSelect
+                id="job-clientId"
+                className="w-full"
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+                aria-invalid={field.state.meta.errors.length > 0}
+                aria-describedby="job-clientId-error"
+              >
+                <NativeSelectOption value="">
+                  {clients.isPending ? "Loading clients…" : "Choose a client"}
                 </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <FieldError id="job-clientId-error" errors={errorsOf(field.state.meta.errors)} />
-          </Field>
-        )}
-      </form.Field>
+                {clients.data?.items.map((c) => (
+                  <NativeSelectOption key={c.id} value={c.id}>
+                    {c.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              <FieldError id="job-clientId-error" errors={errorsOf(field.state.meta.errors)} />
+            </Field>
+          )}
+        </form.Field>
+      )}
       {text("title", "Job title")}
       {text("requiredSkills", "Required skills", { placeholder: "Rust, Postgres, AWS" })}
       <div className="grid gap-4 sm:grid-cols-2">

@@ -1,5 +1,6 @@
 import { getCrmSubjectsOptions } from "@/api/@tanstack/react-query.gen";
 import type { CrmSubjectDto, CrmSubjectMatchResponse } from "@/api/types.gen";
+import { FixedField } from "@/components/fixed-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -25,9 +26,12 @@ export function SubjectPicker({
   label,
   value,
   onChange,
+  fixed,
 }: {
   id: string;
   label: string;
+  /** Set by the screen opening the form (a record's page): shown, not changeable. */
+  fixed?: boolean;
   value: PickedSubject | undefined;
   onChange: (subject: PickedSubject | undefined) => void;
 }) {
@@ -41,6 +45,15 @@ export function SubjectPicker({
     ...getCrmSubjectsOptions({ query: { name, limit: 8 } }),
     enabled: name.length > 0 && !value,
   });
+
+  if (value && fixed)
+    return (
+      <FixedField
+        id={id}
+        label={label}
+        value={`${value.label} · ${subjectKindLabels[value.kind]}`}
+      />
+    );
 
   if (value) {
     return (

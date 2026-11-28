@@ -256,4 +256,17 @@ export const recruitmentScenarios: Scenario[] = [
     handlers,
     shows: (page) => page.getByRole("region", { name: "Jobs" }).getByText("Frontend Developer"),
   },
+  {
+    name: "recruitment-candidate-schedule",
+    route: `/recruitment/candidates/${ada.id}`,
+    handlers,
+    steps: async (page) => {
+      await page.getByRole("button", { name: "Schedule interview" }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("option", { name: "Frontend Developer" })
+        .waitFor({ state: "attached" });
+    },
+    shows: (page) => page.getByRole("dialog").getByLabel("Job"),
+  },
 ];

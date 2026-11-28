@@ -102,6 +102,7 @@ export function LogActivityDialog({
               <div>
                 <SubjectPicker
                   id="activity-subject"
+                  fixed={!!subject}
                   label="With"
                   value={field.state.value}
                   onChange={(v) => field.handleChange(v)}

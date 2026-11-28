@@ -4,6 +4,7 @@ import {
   getPipelineApplicationsQueryKey,
   postPipelineApplicationsMutation,
 } from "@/api/@tanstack/react-query.gen";
+import { FixedField } from "@/components/fixed-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,11 +34,14 @@ function errorsOf(errors: unknown[]) {
 export function NewApplicationDialog({
   jobId,
   candidateId,
+  fixedName,
   label = "Add candidate",
   variant = "default",
 }: {
   jobId?: string;
   candidateId?: string;
+  /** The preselected candidate's or job's name, shown fixed: the screen opening it decided it. */
+  fixedName?: string;
   label?: string;
   variant?: "default" | "outline";
 }) {
@@ -45,11 +49,11 @@ export function NewApplicationDialog({
   const queryClient = useQueryClient();
   const candidates = useQuery({
     ...getCandidatesOptions({ query: { limit: 100, sort: ["name"] } }),
-    enabled: open,
+    enabled: open && !(candidateId && fixedName),
   });
   const jobs = useQuery({
     ...getJobsOptions({ query: { limit: 100, sort: ["title"] } }),
-    enabled: open,
+    enabled: open && !(jobId && fixedName),
   });
   const create = useMutation({
     ...postPipelineApplicationsMutation(),
@@ -127,18 +131,26 @@ export function NewApplicationDialog({
             form.handleSubmit();
           }}
         >
-          {picker(
-            "candidateId",
-            "Candidate",
-            (candidates.data?.items ?? []).map((c) => ({ id: c.id, label: c.name })),
+          {candidateId && fixedName ? (
+            <FixedField id="application-candidate" label="Candidate" value={fixedName} />
+          ) : (
+            picker(
+              "candidateId",
+              "Candidate",
+              (candidates.data?.items ?? []).map((c) => ({ id: c.id, label: c.name })),
+            )
           )}
-          {picker(
-            "jobId",
-            "Job",
-            (jobs.data?.items ?? []).map((j) => ({
-              id: j.id,
-              label: j.clientName ? `${j.title} (${j.clientName})` : j.title,
-            })),
+          {jobId && fixedName ? (
+            <FixedField id="application-job" label="Job" value={fixedName} />
+          ) : (
+            picker(
+              "jobId",
+              "Job",
+              (jobs.data?.items ?? []).map((j) => ({
+                id: j.id,
+                label: j.clientName ? `${j.title} (${j.clientName})` : j.title,
+              })),
+            )
           )}
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>

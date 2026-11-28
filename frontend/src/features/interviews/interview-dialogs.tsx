@@ -39,7 +39,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarClockIcon, ClipboardCheckIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
-import { InterviewForm, formFields, valuesOf } from "./interview-form";
+import { InterviewForm, type InterviewScope, formFields, valuesOf } from "./interview-form";
 import { outcomeLabels } from "./labels";
 
 function who(interview: InterviewResponse) {
@@ -67,11 +67,14 @@ function useReload(interview: InterviewResponse) {
   return { version, changedMeanwhile, setChangedMeanwhile, reload };
 }
 
+/** `scope` fixes the candidate or job when scheduled from its page: only its applications are offered. */
 export function ScheduleInterviewDialog({
   applicationId,
+  scope,
   variant = "default",
 }: {
   applicationId?: string;
+  scope?: InterviewScope;
   variant?: "default" | "outline";
 }) {
   const [open, setOpen] = useState(false);
@@ -93,6 +96,7 @@ export function ScheduleInterviewDialog({
         <InterviewForm
           initial={valuesOf(undefined, applicationId)}
           pickApplication
+          scope={scope}
           submitLabel="Schedule"
           save={(body) => create.mutateAsync({ body })}
           onSaved={() => {

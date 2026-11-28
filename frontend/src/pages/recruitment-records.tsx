@@ -78,14 +78,24 @@ export function CandidatePage() {
             <RecordSection
               title="Applications"
               actions={
-                <NewApplicationDialog candidateId={c.id} label="Put forward" variant="outline" />
+                <NewApplicationDialog
+                  candidateId={c.id}
+                  fixedName={c.name}
+                  label="Put forward"
+                  variant="outline"
+                />
               }
             >
               <CandidateApplications candidateId={c.id} />
             </RecordSection>
             <RecordSection
               title="Interviews"
-              actions={<ScheduleInterviewDialog variant="outline" />}
+              actions={
+                <ScheduleInterviewDialog
+                  scope={{ candidateId: c.id, name: c.name }}
+                  variant="outline"
+                />
+              }
             >
               <InterviewList candidateId={c.id} empty="No interviews yet." />
             </RecordSection>
@@ -130,7 +140,7 @@ export function JobPage() {
       actions={
         <>
           <EditJobDialog job={j} labelled />
-          <NewApplicationDialog jobId={j.id} />
+          <NewApplicationDialog jobId={j.id} fixedName={j.title} />
         </>
       }
     >
@@ -139,7 +149,12 @@ export function JobPage() {
       </RecordSection>
       <RecordLayout
         main={
-          <RecordSection title="Interviews" actions={<ScheduleInterviewDialog variant="outline" />}>
+          <RecordSection
+            title="Interviews"
+            actions={
+              <ScheduleInterviewDialog scope={{ jobId: j.id, name: j.title }} variant="outline" />
+            }
+          >
             <InterviewList jobId={j.id} empty="No interviews for this job yet." />
           </RecordSection>
         }
@@ -178,7 +193,7 @@ export function ClientPage() {
           <>
             <RecordSection
               title="Jobs"
-              actions={<NewJobDialog clientId={c.id} variant="outline" />}
+              actions={<NewJobDialog clientId={c.id} clientName={c.name} variant="outline" />}
             >
               <ClientJobs clientId={c.id} />
             </RecordSection>

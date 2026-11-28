@@ -1,10 +1,12 @@
 import { getPipelineApplicationsOptions } from "@/api/@tanstack/react-query.gen";
 import type {
+  ApplicationResponse,
   InterviewKindDto,
   InterviewResponse,
   ScheduleInterviewRequest,
 } from "@/api/types.gen";
 import { ChangedMeanwhileAlert } from "@/components/changed-meanwhile-alert";
+import { FixedField } from "@/components/fixed-field";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -65,12 +67,22 @@ function errorsOf(errors: unknown[]) {
 }
 
 /** Open applications to pick from, newest first. */
-function useApplicationChoices(enabled: boolean) {
+function useApplicationChoices(enabled: boolean, scope: InterviewScope) {
   return useQuery({
-    ...getPipelineApplicationsOptions({ query: { limit: 100, sort: ["-stageChangedAt"] } }),
+    ...getPipelineApplicationsOptions({
+      query: {
+        limit: 100,
+        sort: ["-stageChangedAt"],
+        candidateId: scope.candidateId,
+        jobId: scope.jobId,
+      },
+    }),
     enabled,
   });
 }
+
+/** What the screen scheduling an interview has fixed: its candidate's page, or its job's. */
+export type InterviewScope = { candidateId?: string; jobId?: string; name?: string };
 
 /** An interview's slot, for scheduling one (with its application) or moving one. */
 export function InterviewForm({
@@ -78,9 +90,11 @@ export function InterviewForm({
   save,
   submitLabel,
   pickApplication,
+  scope = {},
   changedMeanwhile,
   onSaved,
 }: {
+  scope?: InterviewScope;
   initial: SlotValues;
   save: (body: ScheduleInterviewRequest) => Promise<unknown>;
   submitLabel: string;
@@ -88,7 +102,7 @@ export function InterviewForm({
   changedMeanwhile?: boolean;
   onSaved: () => void;
 }) {
-  const applications = useApplicationChoices(pickApplication);
+  const applications = useApplicationChoices(pickApplication, scope);
   const form = useForm({
     defaultValues: initial,
     validators: {
@@ -140,11 +154,18 @@ export function InterviewForm({
       className="grid gap-4"
     >
       {changedMeanwhile && <ChangedMeanwhileAlert retry="save" subject="interview" />}
+      {pickApplication && scope.name && (
+        <FixedField
+          id="interview-fixed"
+          label={scope.candidateId ? "Candidate" : "Job"}
+          value={scope.name}
+        />
+      )}
       {pickApplication && (
         <form.Field name="applicationId">
           {(field) => (
             <Field data-invalid={field.state.meta.errors.length > 0}>
-              <FieldLabel htmlFor="interview-applicationId">Application</FieldLabel>
+              <FieldLabel htmlFor="interview-applicationId">{choiceLabel(scope)}</FieldLabel>
               <NativeSelect
                 id="interview-applicationId"
                 className="w-full"
@@ -154,11 +175,15 @@ export function InterviewForm({
                 aria-describedby="interview-applicationId-error"
               >
                 <NativeSelectOption value="">
-                  {applications.isPending ? "Loading applications…" : "Choose an application"}
+                  {applications.isPending
+                    ? "Loading…"
+                    : open?.length === 0
+                      ? "No open applications"
+                      : `Choose ${choiceLabel(scope).toLowerCase()}`}
                 </NativeSelectOption>
                 {open?.map((a) => (
                   <NativeSelectOption key={a.id} value={a.id}>
-                    {`${a.candidateName ?? "Unknown candidate"} · ${a.jobTitle ?? "Unknown job"}`}
+                    {choiceText(a, scope)}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
@@ -211,4 +236,15 @@ export function InterviewForm({
       </DialogFooter>
     </form>
   );
+}
+
+/** The choice left once the screen fixes one side: the candidate's jobs, or the job's candidates. */
+function choiceLabel(scope: InterviewScope): string {
+  return scope.candidateId ? "Job" : scope.jobId ? "Candidate" : "Application";
+}
+
+function choiceText(a: ApplicationResponse, scope: InterviewScope): string {
+  const candidate = a.candidateName ?? "Unknown candidate";
+  const job = a.jobTitle ?? "Unknown job";
+  return scope.candidateId ? job : scope.jobId ? candidate : `${candidate} · ${job}`;
 }

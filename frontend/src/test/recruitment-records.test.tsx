@@ -186,7 +186,10 @@ test("logging activity from a candidate's page is already about them", async () 
 
   await user.click(await screen.findByRole("button", { name: "Log activity" }));
   const dialog = await screen.findByRole("dialog", { name: "Log activity" });
-  expect(within(dialog).getByLabelText("With")).toHaveValue("Ada Lovelace · Candidate");
+  const fixed = within(dialog).getByLabelText("With");
+  expect(fixed).toHaveValue("Ada Lovelace · Candidate");
+  expect(fixed).toHaveAttribute("readonly");
+  expect(within(dialog).queryByRole("button", { name: "Clear with" })).not.toBeInTheDocument();
 });
 
 test("a stale link to a candidate says there is no such candidate", async () => {
@@ -232,4 +235,62 @@ test("the candidates list links each name to the candidate's page", async () => 
     "href",
     "/recruitment/candidates/cand-1",
   );
+});
+
+test("scheduling an interview from a candidate's page fixes the candidate and offers only their jobs", async () => {
+  const api = recruitmentApi();
+  const user = userEvent.setup();
+  renderAt("/recruitment/candidates/cand-1");
+
+  await user.click(await screen.findByRole("button", { name: "Schedule interview" }));
+  const dialog = await screen.findByRole("dialog", { name: "Schedule interview" });
+  const candidate = within(dialog).getByLabelText("Candidate");
+  expect(candidate).toHaveValue("Ada Lovelace");
+  expect(candidate).toHaveAttribute("readonly");
+  expect(await within(dialog).findByRole("option", { name: "Rust Engineer" })).toBeInTheDocument();
+  expect(api.queries.applications.at(-1)?.get("candidateId")).toBe("cand-1");
+});
+
+test("putting a candidate forward from their page fixes the candidate", async () => {
+  recruitmentApi();
+  const user = userEvent.setup();
+  renderAt("/recruitment/candidates/cand-1");
+
+  await user.click(await screen.findByRole("button", { name: "Put forward" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByLabelText("Candidate")).toHaveAttribute("readonly");
+  expect(within(dialog).getByLabelText("Job")).not.toHaveAttribute("readonly");
+});
+
+test("adding a candidate from a job's page fixes the job", async () => {
+  recruitmentApi();
+  const user = userEvent.setup();
+  renderAt("/recruitment/jobs/job-1");
+
+  await user.click(await screen.findByRole("button", { name: "Add candidate" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByLabelText("Job")).toHaveValue("Rust Engineer");
+  expect(within(dialog).getByLabelText("Job")).toHaveAttribute("readonly");
+});
+
+test("opening a job from a client's page fixes the client", async () => {
+  recruitmentApi();
+  const user = userEvent.setup();
+  renderAt("/recruitment/clients/client-1");
+
+  await user.click(await screen.findByRole("button", { name: "Open job" }));
+  const dialog = await screen.findByRole("dialog", { name: "Open job" });
+  expect(within(dialog).getByLabelText("Client")).toHaveValue("Acme");
+  expect(within(dialog).getByLabelText("Client")).toHaveAttribute("readonly");
+});
+
+test("a follow-up from a client's page is fixed to the client", async () => {
+  recruitmentApi();
+  const user = userEvent.setup();
+  renderAt("/recruitment/clients/client-1");
+
+  await user.click(await screen.findByRole("button", { name: "Add follow-up" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByLabelText("About (optional)")).toHaveAttribute("readonly");
+  expect(within(dialog).queryByRole("button", { name: /Clear/ })).not.toBeInTheDocument();
 });

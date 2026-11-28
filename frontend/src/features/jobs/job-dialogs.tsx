@@ -25,8 +25,9 @@ import { JobForm, formFields, valuesOf } from "./job-form";
 /** Opens a job, for `clientId` if given; then goes to it. */
 export function NewJobDialog({
   clientId,
+  clientName,
   variant = "default",
-}: { clientId?: string; variant?: "default" | "outline" } = {}) {
+}: { clientId?: string; clientName?: string; variant?: "default" | "outline" } = {}) {
   const [open, setOpen] = useState(false);
   const created = useRef<string | undefined>(undefined);
   const navigate = useNavigate();
@@ -47,6 +48,7 @@ export function NewJobDialog({
         </DialogHeader>
         <JobForm
           initial={valuesOf(undefined, clientId)}
+          fixedClient={clientId ? clientName : undefined}
           submitLabel="Open job"
           save={async (body) => {
             created.current = (await create.mutateAsync({ body })).id;
