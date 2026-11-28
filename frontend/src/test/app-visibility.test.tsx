@@ -69,7 +69,10 @@ test("an admin hides an app with If-Match, and it leaves the launcher", async ()
 
   await router.navigate({ to: "/" });
   expect(await screen.findByRole("region", { name: "Platform" })).toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "Apps" })).not.toBeInTheDocument();
+  // Recruitment stays, so the Apps region does too, without Notes.
+  const apps = await screen.findByRole("region", { name: "Apps" });
+  expect(within(apps).queryByRole("link", { name: /Notes/ })).not.toBeInTheDocument();
+  expect(within(apps).getByRole("link", { name: /Recruitment/ })).toBeInTheDocument();
 });
 
 test("a change made meanwhile is reloaded and said, not overwritten", async () => {

@@ -16,6 +16,7 @@ import {
   PlugIcon,
   SearchIcon,
   ShieldIcon,
+  TrendingUpIcon,
   UsersIcon,
 } from "lucide-react";
 
@@ -95,6 +96,24 @@ const recruitment: Capability = {
       to: "/recruitment/jobs",
       icon: BriefcaseIcon,
       needs: { resource: "job", action: "list" },
+    },
+    {
+      label: "Activity",
+      to: "/recruitment/activity",
+      icon: HistoryIcon,
+      needs: { resource: "activity", action: "list" },
+    },
+    {
+      label: "Tasks",
+      to: "/recruitment/tasks",
+      icon: ListChecksIcon,
+      needs: { resource: "task", action: "list" },
+    },
+    {
+      label: "Business development",
+      to: "/recruitment/leads",
+      icon: TrendingUpIcon,
+      needs: { resource: "lead", action: "list" },
     },
   ],
 };

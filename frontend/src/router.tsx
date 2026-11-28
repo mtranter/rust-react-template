@@ -25,9 +25,12 @@ import { AssistantPage } from "@/pages/assistant-page";
 import { HomePage } from "@/pages/home-page";
 import { IntegrationPage, IntegrationsPage } from "@/pages/integrations-page";
 import { NotesPage } from "@/pages/notes-page";
+import { RecruitmentActivityPage } from "@/pages/recruitment-activity-page";
 import { RecruitmentCandidatesPage } from "@/pages/recruitment-candidates-page";
 import { RecruitmentClientsPage } from "@/pages/recruitment-clients-page";
 import { RecruitmentJobsPage } from "@/pages/recruitment-jobs-page";
+import { RecruitmentLeadsPage } from "@/pages/recruitment-leads-page";
+import { RecruitmentTasksPage } from "@/pages/recruitment-tasks-page";
 import { RolePage } from "@/pages/role-page";
 import { RootLayout } from "@/pages/root-layout";
 import { SearchPage } from "@/pages/search-page";
@@ -251,12 +254,43 @@ const recruitmentJobsRoute = createRoute({
   component: RecruitmentJobsPage,
 });
 
+const recruitmentActivityRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/activity",
+  validateSearch: (search: Record<string, unknown>): { page?: number } => ({
+    page:
+      Number.isSafeInteger(search.page) && (search.page as number) > 1
+        ? (search.page as number)
+        : undefined,
+  }),
+  component: RecruitmentActivityPage,
+});
+const taskShows = ["today", "overdue", "upcoming", "allOpen", "allDone"] as const;
+const recruitmentTasksRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/tasks",
+  validateSearch: (search: Record<string, unknown>): { show?: (typeof taskShows)[number] } => ({
+    show: (taskShows as readonly unknown[]).includes(search.show)
+      ? (search.show as (typeof taskShows)[number])
+      : undefined,
+  }),
+  component: RecruitmentTasksPage,
+});
+const recruitmentLeadsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/leads",
+  component: RecruitmentLeadsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     indexRoute,
     recruitmentCandidatesRoute,
     recruitmentClientsRoute,
     recruitmentJobsRoute,
+    recruitmentActivityRoute,
+    recruitmentTasksRoute,
+    recruitmentLeadsRoute,
     notesRoute.addChildren([notesIndexRoute, notesSearchRoute]),
     homeRoute,
     searchRoute,
