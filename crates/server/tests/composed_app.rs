@@ -240,6 +240,10 @@ const TOOLS: &[&str] = &[
     "reschedule_interview",
     "cancel_interview",
     "record_interview_outcome",
+    "get_placement",
+    "update_placement",
+    "list_placements",
+    "placement_revenue",
 ];
 
 #[derive(Debug)]

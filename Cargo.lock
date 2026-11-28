@@ -3615,6 +3615,47 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
+name = "placements"
+version = "0.1.0"
+dependencies = [
+ "app-authz",
+ "app-db",
+ "app-domain",
+ "app-error",
+ "app-events",
+ "app-module",
+ "app-persistence",
+ "app-test-db",
+ "app-test-support",
+ "app-web",
+ "async-trait",
+ "candidates-api",
+ "chrono",
+ "clients-api",
+ "jobs-api",
+ "pipeline-api",
+ "placements",
+ "placements-api",
+ "poem",
+ "poem-openapi",
+ "serde_json",
+ "sqlx",
+ "strum",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "placements-api"
+version = "0.1.0"
+dependencies = [
+ "app-events",
+ "serde",
+ "uuid",
+]
+
+[[package]]
 name = "poem"
 version = "3.1.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4933,6 +4974,7 @@ dependencies = [
  "opentelemetry-otlp",
  "opentelemetry_sdk",
  "pipeline",
+ "placements",
  "poem",
  "poem-openapi",
  "reqwest 0.12.28",

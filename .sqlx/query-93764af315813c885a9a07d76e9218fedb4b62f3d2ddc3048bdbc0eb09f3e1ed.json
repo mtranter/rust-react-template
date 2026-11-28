@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    UPDATE placements.placement\n                    SET start_date = $2, guarantee_days = $3, status = $4, version = version + 1\n                    WHERE id = $1 AND version = $5\n                    RETURNING version\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "placements.placement",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Int4",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "93764af315813c885a9a07d76e9218fedb4b62f3d2ddc3048bdbc0eb09f3e1ed"
+}

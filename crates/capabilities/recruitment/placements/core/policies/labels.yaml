@@ -1,0 +1,12 @@
+apiVersion: auth.flagrante.io/v1
+labels:
+  module: Placements
+  resources:
+    - resource: placement
+      label: Placements
+      actions:
+        make: Make (on a placed application)
+        view: View
+        update: Update start date, guarantee and status
+        list: List
+        report: Revenue report

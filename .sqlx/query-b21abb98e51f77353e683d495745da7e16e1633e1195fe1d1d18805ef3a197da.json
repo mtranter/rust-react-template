@@ -1,0 +1,55 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT p.client_id, c.name AS \"client_name?\",\n                   COUNT(*) AS \"placements!\",\n                   COALESCE(SUM(p.salary * p.fee_basis_points / 10000), 0)::bigint AS \"revenue!\"\n            FROM placements.placement p LEFT JOIN placements.client c ON c.id = p.client_id\n            WHERE p.status <> 'fell_through'\n              AND ($1::date IS NULL OR p.placed_on >= $1)\n              AND ($2::date IS NULL OR p.placed_on <= $2)\n            GROUP BY p.client_id, c.name ORDER BY 4 DESC, p.client_id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "placements.placement",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "client_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "placements.client",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "placements!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "revenue!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "b21abb98e51f77353e683d495745da7e16e1633e1195fe1d1d18805ef3a197da"
+}

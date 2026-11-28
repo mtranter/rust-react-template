@@ -28,6 +28,7 @@ impl Composition for Registered {
             jobs::JobsEndpoints,
             pipeline::PipelineEndpoints,
             interviews::InterviewsEndpoints,
+            placements::PlacementsEndpoints,
         ),
     );
 
@@ -46,6 +47,7 @@ impl Composition for Registered {
             jobs::module(),
             pipeline::module(),
             interviews::module(),
+            placements::module(),
         ]
     }
 }
