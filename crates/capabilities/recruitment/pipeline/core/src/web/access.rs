@@ -4,7 +4,6 @@ use app_web::Performs;
 pub const OPERATIONS: &[Performs] = &[
     Performs::new("create_application", "application", "create"),
     Performs::new("get_application", "application", "view"),
-    Performs::new("rename_application", "application", "rename"),
-    Performs::new("list_pipeline", "application", "list"),
-    Performs::new("search_pipeline", "application", "search"),
+    Performs::new("move_application", "application", "move"),
+    Performs::new("list_applications", "application", "list"),
 ];

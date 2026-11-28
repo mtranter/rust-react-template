@@ -2,13 +2,18 @@
 #![allow(clippy::disallowed_types)]
 
 use crate::application::ApplicationService;
-use crate::db::{PgApplicationRepository, migrations};
+use crate::db::{
+    COPY_CANDIDATES, COPY_JOBS, CandidateRows, JobRows, PgApplicationRepository, migrations,
+};
 use crate::domain::Application;
 use crate::web::OPERATIONS;
 use app_authz::{Policies, PoliciesBuilder, policy_file};
+use app_db::Projecting;
 use app_module::{Context, Module};
 use app_persistence::Handlers;
 use app_web::Provide;
+use candidates_api::events::v1::CandidateTopic;
+use jobs_api::events::v1::JobTopic;
 use pipeline_api::events::v1::ApplicationTopic;
 use std::sync::Arc;
 
@@ -26,7 +31,7 @@ pub fn provider(ctx: &Context) -> PipelineProvider {
 
 /// The pipeline module's `application` resource, and what `user` and `admin` are
 /// granted by default (ADR 0040). Add a scope (a derived role
-/// whose `parentRoles` is `["*"]`) to grant an action on some pipeline only.
+/// whose `parentRoles` is `["*"]`) to grant an action on some applications only.
 pub fn policies() -> PoliciesBuilder {
     Policies::builder("pipeline")
         .capability(policy_file!("../../capability.yaml"))
@@ -43,10 +48,12 @@ impl Provide for PipelineProvider {
     }
 }
 
-/// What the worker runs for pipeline: the projection keeping its search copy,
-/// from the earliest its own topic holds.
+/// What the worker runs for pipeline: the copies of candidates' names and
+/// jobs' titles, from the earliest their topics hold.
 pub fn handlers(_ctx: &Context) -> Handlers {
     Handlers::new()
+        .project::<CandidateTopic>(COPY_CANDIDATES, CandidateRows)
+        .project::<JobTopic>(COPY_JOBS, JobRows)
 }
 
 pub fn module() -> Module {

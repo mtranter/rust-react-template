@@ -5,10 +5,9 @@ mod driver;
 
 mod behaviours {
     mod access;
+    mod copies;
     mod creating;
-    mod lifecycle;
     mod listing;
+    mod moving;
     mod reading;
-    mod renaming;
-    mod searching;
 }

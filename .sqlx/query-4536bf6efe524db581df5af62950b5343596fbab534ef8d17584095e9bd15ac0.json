@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO pipeline.job (id, client_id, title, status) VALUES ($1, $2, $3, $4)\n            ON CONFLICT (id) DO UPDATE\n            SET client_id = EXCLUDED.client_id, title = EXCLUDED.title, status = EXCLUDED.status\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4536bf6efe524db581df5af62950b5343596fbab534ef8d17584095e9bd15ac0"
+}

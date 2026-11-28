@@ -1,10 +1,10 @@
 use super::events;
 use super::{
-    ApplicationRepository, ApplicationSortKey, EventPublisher,
-    Expected, ListQuery, Listed, Transactions, Version, Versioned,
+    ApplicationFilter, ApplicationListing, ApplicationRepository, ApplicationSortKey,
+    EventPublisher, Expected, ListQuery, Listed, Transactions, Version, Versioned,
 };
 use crate::domain::{
-    Application, ApplicationAction, ApplicationId, CreateApplication, RenameApplication,
+    Application, ApplicationAction, ApplicationId, CreateApplication, MoveApplication,
 };
 use app_authz::{Authorizer, Plan, Principal};
 use app_domain::Clock;
@@ -23,7 +23,7 @@ pub struct ApplicationService {
 impl ApplicationService {
     pub fn new(
         repo: Arc<dyn ApplicationRepository>,
-            publisher: Arc<dyn EventPublisher>,
+        publisher: Arc<dyn EventPublisher>,
         transactions: Arc<dyn Transactions>,
         clock: Arc<dyn Clock>,
         authorizer: Arc<Authorizer>,
@@ -38,8 +38,8 @@ impl ApplicationService {
     }
 
     /// Asked first in every use case, before anything is loaded or begun. A
-    /// `Where` plan (a scope) is checked against the application once it is loaded
-    /// ([`load_for`](Self::load_for)).
+    /// `Where` plan (a scope) is checked against the application once it is
+    /// loaded ([`load_for`](Self::load_for)).
     fn authorize(&self, principal: &Principal, action: ApplicationAction) -> AppResult<Plan> {
         self.authorizer.authorize::<Application>(principal, action)
     }
@@ -48,7 +48,7 @@ impl ApplicationService {
         &self,
         principal: &Principal,
         cmd: CreateApplication,
-    ) -> AppResult<Versioned<Application>> {
+    ) -> AppResult<ApplicationListing> {
         self.authorize(principal, ApplicationAction::Create)?;
         let (application, event) =
             Application::create(ApplicationId::new(), cmd, self.clock.now())?;
@@ -58,27 +58,29 @@ impl ApplicationService {
             .publish(&mut tx, events::pending(&application, version, event))
             .await?;
         tx.commit().await?;
-        Ok(Versioned {
+        self.with_names(Versioned {
             entity: application,
             version,
         })
+        .await
     }
 
     /// `expected` is the version the caller last read (from `If-Match`).
-    pub async fn rename(
+    pub async fn move_to(
         &self,
         principal: &Principal,
-        cmd: RenameApplication,
+        cmd: MoveApplication,
         expected: Version,
-    ) -> AppResult<Versioned<Application>> {
-        let plan = self.authorize(principal, ApplicationAction::Rename)?;
-        // Load first so a missing application is a not-found rather than a stale-version
-        // conflict; the version check itself is atomic in the repository's update.
+    ) -> AppResult<ApplicationListing> {
+        let plan = self.authorize(principal, ApplicationAction::Move)?;
+        // Load first so a missing application is a not-found rather than a
+        // stale-version conflict; the version check itself is atomic in the
+        // repository's update.
         let mut application = self
             .load_for(principal, &plan, cmd.application_id)
             .await?
             .entity;
-        let event = application.rename(cmd)?;
+        let event = application.move_to(cmd, self.clock.now())?;
         let mut tx = self.transactions.begin().await?;
         let version = self
             .repo
@@ -88,24 +90,44 @@ impl ApplicationService {
             .publish(&mut tx, events::pending(&application, version, event))
             .await?;
         tx.commit().await?;
-        Ok(Versioned {
+        self.with_names(Versioned {
             entity: application,
             version,
         })
+        .await
     }
 
     pub async fn get(
         &self,
         principal: &Principal,
         id: ApplicationId,
-    ) -> AppResult<Versioned<Application>> {
+    ) -> AppResult<ApplicationListing> {
         let plan = self.authorize(principal, ApplicationAction::View)?;
-        self.load_for(principal, &plan, id).await
+        let application = self.load_for(principal, &plan, id).await?;
+        self.with_names(application).await
     }
 
-    /// The application, if `plan` allows it: checked before any domain action, so a
-    /// application the principal may not see is not found, and one they may see but
-    /// not change is forbidden.
+    async fn with_names(
+        &self,
+        application: Versioned<Application>,
+    ) -> AppResult<ApplicationListing> {
+        let (candidate_name, job_title) = self
+            .repo
+            .names(
+                application.entity.candidate_id(),
+                application.entity.job_id(),
+            )
+            .await?;
+        Ok(ApplicationListing {
+            application,
+            candidate_name,
+            job_title,
+        })
+    }
+
+    /// The application, if `plan` allows it: checked before any domain
+    /// action, so one the principal may not see is not found, and one they may
+    /// see but not change is forbidden.
     async fn load_for(
         &self,
         principal: &Principal,
@@ -126,10 +148,11 @@ impl ApplicationService {
         &self,
         principal: &Principal,
         query: ListQuery<ApplicationSortKey>,
-    ) -> AppResult<Listed<Versioned<Application>>> {
+        filter: ApplicationFilter,
+    ) -> AppResult<Listed<ApplicationListing>> {
         let rows = self
             .authorizer
             .rows::<Application>(principal, ApplicationAction::List)?;
-        self.repo.list(&query, &rows).await
+        self.repo.list(&query, &filter, &rows).await
     }
 }

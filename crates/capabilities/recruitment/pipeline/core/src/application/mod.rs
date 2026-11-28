@@ -4,10 +4,11 @@ mod repository;
 mod service;
 
 pub use app_persistence::{
-    EventPublisher, Expected, ListQuery, Listed, PageRequest, PendingEvent, Transactions, Tx,
-    Version, Versioned,
+    EventPublisher, Expected, ListQuery, Listed, PendingEvent, Transactions, Tx, Version, Versioned,
 };
 #[cfg(feature = "seed")]
 pub(crate) use events::pending;
-pub use repository::{ApplicationRepository, ApplicationSortKey};
+pub use repository::{
+    ApplicationFilter, ApplicationListing, ApplicationRepository, ApplicationSortKey,
+};
 pub use service::ApplicationService;

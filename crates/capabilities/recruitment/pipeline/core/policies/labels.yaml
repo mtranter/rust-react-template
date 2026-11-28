@@ -3,10 +3,9 @@ labels:
   module: Pipeline
   resources:
     - resource: application
-      label: Pipeline
+      label: Applications
       actions:
         create: Create
         view: View
-        rename: Rename
+        move: Move between stages
         list: List
-        search: Search

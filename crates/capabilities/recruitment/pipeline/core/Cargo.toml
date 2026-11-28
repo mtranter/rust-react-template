@@ -12,6 +12,8 @@ app-domain.workspace = true
 app-error.workspace = true
 app-events.workspace = true
 pipeline-api = { path = "../api" }
+candidates-api.workspace = true
+jobs-api.workspace = true
 app-persistence.workspace = true
 async-trait.workspace = true
 thiserror.workspace = true
