@@ -1,0 +1,12 @@
+apiVersion: auth.flagrante.io/v1
+labels:
+  module: Clients
+  resources:
+    - resource: client
+      label: Clients
+      actions:
+        create: Create
+        view: View
+        update: Update
+        list: List
+        search: Search

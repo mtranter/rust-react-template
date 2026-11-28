@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    INSERT INTO clients.client\n                        (id, name, industry, website, fee_basis_points, status, owner, notes, created_at, version)\n                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 1)\n                    RETURNING version\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "clients.client",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ee7dcb9cb60be0cbb765a18a08f33a22660950be4bb93ba36d4376bb3513874a"
+}

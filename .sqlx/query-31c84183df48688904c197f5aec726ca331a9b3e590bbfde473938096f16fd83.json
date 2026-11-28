@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    UPDATE clients.client\n                    SET name = $2, industry = $3, website = $4, fee_basis_points = $5,\n                        status = $6, owner = $7, notes = $8, version = version + 1\n                    WHERE id = $1 AND version = $9\n                    RETURNING version\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "clients.client",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "31c84183df48688904c197f5aec726ca331a9b3e590bbfde473938096f16fd83"
+}
