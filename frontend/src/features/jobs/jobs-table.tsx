@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { isUnavailable } from "@/lib/api-errors";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { EditJobDialog } from "./job-dialogs";
 import { salaryBand, statusLabels, statusVariants, workplaceLabels } from "./labels";
 
@@ -24,10 +25,30 @@ export type JobFilters = {
 
 const column = createDataTableColumnHelper<JobResponse>();
 const columns = column.columns([
-  column.accessor("title", { header: "Job", enableHiding: false }),
+  column.accessor("title", {
+    header: "Job",
+    enableHiding: false,
+    cell: (info) => (
+      <Link
+        to="/recruitment/jobs/$job"
+        params={{ job: info.row.original.id }}
+        className="font-medium hover:underline"
+      >
+        {info.getValue()}
+      </Link>
+    ),
+  }),
   column.accessor("clientName", {
     header: "Client",
-    cell: (info) => info.getValue() ?? <span className="text-muted-foreground">Unknown</span>,
+    cell: (info) => (
+      <Link
+        to="/recruitment/clients/$client"
+        params={{ client: info.row.original.clientId }}
+        className="hover:underline"
+      >
+        {info.getValue() ?? "Unknown"}
+      </Link>
+    ),
   }),
   column.accessor("status", {
     header: "Status",

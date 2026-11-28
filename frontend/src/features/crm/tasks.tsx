@@ -6,7 +6,7 @@ import {
   postCrmTasksMutation,
   putCrmTasksByIdDoneMutation,
 } from "@/api/@tanstack/react-query.gen";
-import type { CrmDueDto, CrmTaskResponse } from "@/api/types.gen";
+import type { CrmDueDto, CrmSubjectDto, CrmTaskResponse } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -76,14 +76,29 @@ export function TaskViewPicker({
   );
 }
 
-export function TaskList({ view }: { view: TaskView }) {
+export function TaskList({
+  view,
+  subject,
+  empty = "No tasks here. Nice.",
+}: {
+  view: TaskView;
+  /** Only the tasks about this candidate, client or contact (with `mine: false`). */
+  subject?: CrmSubjectDto;
+  empty?: string;
+}) {
   const mine = useQuery({
     ...getCrmTasksMineOptions({ query: { due: view.mine ? view.due : undefined, limit: 100 } }),
     enabled: view.mine,
   });
   const all = useQuery({
     ...getCrmTasksOptions({
-      query: { done: view.mine ? undefined : view.done, limit: 100, sort: ["dueOn"] },
+      query: {
+        done: view.mine ? undefined : view.done,
+        subjectKind: subject?.kind,
+        subjectId: subject?.id,
+        limit: 100,
+        sort: ["dueOn"],
+      },
     }),
     enabled: !view.mine,
   });
@@ -96,17 +111,17 @@ export function TaskList({ view }: { view: TaskView }) {
     );
   if (tasks.isPending) return <p className="text-muted-foreground">Loading…</p>;
   return tasks.data.items.length === 0 ? (
-    <p className="text-muted-foreground">No tasks here. Nice.</p>
+    <p className="text-muted-foreground text-sm">{empty}</p>
   ) : (
     <ul className="divide-y rounded-lg border" aria-label="Tasks">
       {tasks.data.items.map((t) => (
-        <TaskRow key={t.id} task={t} />
+        <TaskRow key={t.id} task={t} showSubject={!subject} />
       ))}
     </ul>
   );
 }
 
-function TaskRow({ task }: { task: CrmTaskResponse }) {
+function TaskRow({ task, showSubject }: { task: CrmTaskResponse; showSubject: boolean }) {
   const queryClient = useQueryClient();
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: getCrmTasksQueryKey() });
@@ -146,7 +161,7 @@ function TaskRow({ task }: { task: CrmTaskResponse }) {
         </div>
         <div className="text-sm text-muted-foreground">
           Due {formatDate(`${task.dueOn}T00:00:00Z`)}
-          {task.subject && <> · {subjectName(task.subject)}</>} · {task.owner}
+          {showSubject && task.subject && <> · {subjectName(task.subject)}</>} · {task.owner}
         </div>
         {task.notes && <p className="whitespace-pre-wrap text-sm">{task.notes}</p>}
       </div>
@@ -154,7 +169,14 @@ function TaskRow({ task }: { task: CrmTaskResponse }) {
   );
 }
 
-export function NewTaskDialog() {
+/** A follow-up, about `subject` if given (a record's page), else one picked here. */
+export function NewTaskDialog({
+  subject,
+  variant = "default",
+}: {
+  subject?: PickedSubject;
+  variant?: "default" | "outline";
+} = {}) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const create = useMutation({
@@ -171,7 +193,7 @@ export function NewTaskDialog() {
       notes: "",
       dueOn: todayUtc(),
       owner: "",
-      subject: undefined as PickedSubject | undefined,
+      subject,
     },
     validators: {
       onSubmitAsync: async ({ value }) => {
@@ -202,8 +224,8 @@ export function NewTaskDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
-        <PlusIcon /> New task
+      <DialogTrigger render={<Button variant={variant} />}>
+        <PlusIcon /> {subject ? "Add follow-up" : "New task"}
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

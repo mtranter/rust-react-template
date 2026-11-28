@@ -23,6 +23,7 @@ import { interviewsScenarios } from "./interviews-scenarios.ts";
 import { jobsScenarios } from "./jobs-scenarios.ts";
 import { pipelineScenarios } from "./pipeline-scenarios.ts";
 import { placementsScenarios } from "./placements-scenarios.ts";
+import { recruitmentScenarios } from "./recruitment-scenarios.ts";
 import { signInScenarios } from "./sign-in-scenarios.ts";
 import { uiSettingsScenarios } from "./ui-settings-scenarios.ts";
 
@@ -700,6 +701,7 @@ export const scenarios: Scenario[] = [
     shows: (page) => page.getByRole("alert"),
   },
   ...assistantScenarios,
+  ...recruitmentScenarios,
   ...candidatesScenarios,
   ...jobsScenarios,
   ...pipelineScenarios,

@@ -12,6 +12,7 @@ import {
 } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { EditClientDialog } from "./client-dialogs";
 import { statusLabels } from "./client-form";
 
@@ -19,7 +20,19 @@ const statusVariant = { prospect: "info", active: "success", dormant: "secondary
 
 const column = createDataTableColumnHelper<ClientResponse>();
 const columns = column.columns([
-  column.accessor("name", { header: "Client", enableHiding: false }),
+  column.accessor("name", {
+    header: "Client",
+    enableHiding: false,
+    cell: (info) => (
+      <Link
+        to="/recruitment/clients/$client"
+        params={{ client: info.row.original.id }}
+        className="font-medium hover:underline"
+      >
+        {info.getValue()}
+      </Link>
+    ),
+  }),
   column.accessor("status", {
     header: "Status",
     enableSorting: false,

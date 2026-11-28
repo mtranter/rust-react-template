@@ -10,6 +10,7 @@ import {
   useDataTable,
   useListParams,
 } from "@/components/data-table";
+import { RecordLink } from "@/components/record-link";
 import { Badge } from "@/components/ui/badge";
 import { isUnavailable } from "@/lib/api-errors";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -32,8 +33,6 @@ export type InterviewFilters = {
   applicationId?: string;
 };
 
-const unknown = <span className="text-muted-foreground">Unknown</span>;
-
 const column = createDataTableColumnHelper<InterviewResponse>();
 const columns = column.columns([
   column.accessor("scheduledAt", {
@@ -43,11 +42,13 @@ const columns = column.columns([
   }),
   column.accessor("candidateName", {
     header: "Candidate",
-    cell: (info) => info.getValue() ?? unknown,
+    cell: (info) => (
+      <RecordLink kind="candidate" id={info.row.original.candidateId} name={info.getValue()} />
+    ),
   }),
   column.accessor("jobTitle", {
     header: "Job",
-    cell: (info) => info.getValue() ?? unknown,
+    cell: (info) => <RecordLink kind="job" id={info.row.original.jobId} name={info.getValue()} />,
   }),
   column.accessor("kind", {
     header: "Kind",

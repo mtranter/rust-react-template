@@ -33,7 +33,13 @@ function errorsOf(errors: unknown[]) {
 }
 
 /** Logs a call, email, meeting or note, against `subject` if given, else one picked here. */
-export function LogActivityDialog({ subject }: { subject?: PickedSubject }) {
+export function LogActivityDialog({
+  subject,
+  variant = "default",
+}: {
+  subject?: PickedSubject;
+  variant?: "default" | "outline";
+}) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const log = useMutation({
@@ -77,7 +83,7 @@ export function LogActivityDialog({ subject }: { subject?: PickedSubject }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
+      <DialogTrigger render={<Button variant={variant} />}>
         <PlusIcon /> Log activity
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">

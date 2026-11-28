@@ -50,7 +50,7 @@ export const candidatesScenarios: Scenario[] = [
     name: "candidates",
     route: "/recruitment/candidates",
     handlers: [list],
-    shows: (page) => page.getByRole("cell", { name: "Ada Lovelace" }),
+    shows: (page) => page.getByRole("link", { name: "Ada Lovelace" }),
   },
   {
     name: "candidates-add",

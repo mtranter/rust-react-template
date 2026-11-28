@@ -67,7 +67,13 @@ function useReload(interview: InterviewResponse) {
   return { version, changedMeanwhile, setChangedMeanwhile, reload };
 }
 
-export function ScheduleInterviewDialog({ applicationId }: { applicationId?: string }) {
+export function ScheduleInterviewDialog({
+  applicationId,
+  variant = "default",
+}: {
+  applicationId?: string;
+  variant?: "default" | "outline";
+}) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const create = useMutation({
@@ -77,7 +83,7 @@ export function ScheduleInterviewDialog({ applicationId }: { applicationId?: str
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
+      <DialogTrigger render={<Button variant={variant} />}>
         <PlusIcon /> Schedule interview
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">

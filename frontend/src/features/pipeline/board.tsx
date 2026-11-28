@@ -23,6 +23,7 @@ import { toast } from "@/components/ui/toast";
 import { errorMessage, isPreconditionFailed, isUnavailable } from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatSalary, needsSalary, stageLabels, stages } from "./labels";
 
@@ -70,16 +71,20 @@ export function PipelineBoard({ jobId }: { jobId?: string }) {
     );
   if (applications.isPending) return <p className="text-muted-foreground">Loading…</p>;
   return (
-    <div className="grid gap-3 md:grid-cols-4 xl:grid-cols-7">
+    <div className="grid auto-cols-[minmax(10.5rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
       {stages.map((stage) => {
         const items = applications.data.items.filter((a) => a.stage === stage);
         return (
-          <section key={stage} aria-label={stageLabels[stage]} className="space-y-2">
-            <h2 className="flex items-baseline justify-between text-sm font-medium">
+          <section
+            key={stage}
+            aria-label={stageLabels[stage]}
+            className="space-y-2 rounded-lg bg-muted/50 p-2"
+          >
+            <h2 className="flex items-baseline justify-between px-1 text-sm font-medium">
               {stageLabels[stage]} <span className="text-muted-foreground">{items.length}</span>
             </h2>
             {items.map((application) => (
-              <ApplicationCard key={application.id} application={application} />
+              <ApplicationCard key={application.id} application={application} showJob={!jobId} />
             ))}
           </section>
         );
@@ -88,7 +93,97 @@ export function PipelineBoard({ jobId }: { jobId?: string }) {
   );
 }
 
-function ApplicationCard({ application }: { application: ApplicationResponse }) {
+/** One candidate's applications, each with its job, stage and the control to move it. */
+export function CandidateApplications({ candidateId }: { candidateId: string }) {
+  const applications = useQuery(
+    getPipelineApplicationsOptions({
+      query: { limit: 100, candidateId, sort: ["-stageChangedAt"] },
+    }),
+  );
+  if (applications.isError)
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        Failed to load this candidate's applications.
+      </p>
+    );
+  if (applications.isPending) return <p className="text-muted-foreground text-sm">Loading…</p>;
+  if (applications.data.items.length === 0)
+    return <p className="text-muted-foreground text-sm">Not put forward for any job yet.</p>;
+  return (
+    <ul className="divide-y rounded-lg border" aria-label="Applications">
+      {applications.data.items.map((application) => (
+        <li key={application.id} className="flex flex-wrap items-center gap-3 p-3">
+          <div className="min-w-0 flex-1">
+            <Link
+              to="/recruitment/jobs/$job"
+              params={{ job: application.jobId }}
+              className="font-medium hover:underline"
+            >
+              {application.jobTitle ?? "Unknown job"}
+            </Link>
+            <p className="text-muted-foreground text-xs">
+              {stageLabels[application.stage]} for {sinceText(application.stageChangedAt)}
+              {application.salary != null && <> · {formatSalary(application.salary)}</>}
+            </p>
+          </div>
+          <div className="w-40">
+            <StageControl application={application} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** How long ago, in days as a recruiter counts time in a stage. */
+function sinceText(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  return days <= 0 ? "less than a day" : days === 1 ? "1 day" : `${days} days`;
+}
+
+function ApplicationCard({
+  application,
+  showJob,
+}: {
+  application: ApplicationResponse;
+  showJob: boolean;
+}) {
+  const candidate = application.candidateName ?? "Unknown candidate";
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>
+          <Link
+            to="/recruitment/candidates/$candidate"
+            params={{ candidate: application.candidateId }}
+            className="hover:underline"
+          >
+            {candidate}
+          </Link>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {showJob && (
+          <Link
+            to="/recruitment/jobs/$job"
+            params={{ job: application.jobId }}
+            className="block text-muted-foreground hover:underline"
+          >
+            {application.jobTitle ?? "Unknown job"}
+          </Link>
+        )}
+        {application.salary != null && <p>{formatSalary(application.salary)}</p>}
+        <p className="text-muted-foreground text-xs">
+          In stage {sinceText(application.stageChangedAt)}
+        </p>
+        <StageControl application={application} />
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The application's stage, as a select that moves it (asking the salary an offer needs). */
+function StageControl({ application }: { application: ApplicationResponse }) {
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState<StageDto | undefined>();
   const move = useMutation({
@@ -110,37 +205,27 @@ function ApplicationCard({ application }: { application: ApplicationResponse }) 
       body: { stage, salary },
     });
   const candidate = application.candidateName ?? "Unknown candidate";
+  if (application.stage === "placed") return <Badge variant="success">Placed</Badge>;
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>{candidate}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm">
-        <p className="text-muted-foreground">{application.jobTitle ?? "Unknown job"}</p>
-        {application.salary != null && <p>{formatSalary(application.salary)}</p>}
-        {application.stage === "placed" ? (
-          <Badge variant="success">Placed</Badge>
-        ) : (
-          <NativeSelect
-            aria-label={`Stage of ${candidate}`}
-            className="w-full"
-            value={application.stage}
-            disabled={move.isPending}
-            onChange={(e) => {
-              const stage = e.target.value as StageDto;
-              if (stage === "offer" || (needsSalary(stage) && application.salary == null))
-                setAsking(stage);
-              else void send(stage).catch(() => {});
-            }}
-          >
-            {stages.map((s) => (
-              <NativeSelectOption key={s} value={s}>
-                {stageLabels[s]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        )}
-      </CardContent>
+    <>
+      <NativeSelect
+        aria-label={`Stage of ${candidate}`}
+        className="w-full"
+        value={application.stage}
+        disabled={move.isPending}
+        onChange={(e) => {
+          const stage = e.target.value as StageDto;
+          if (stage === "offer" || (needsSalary(stage) && application.salary == null))
+            setAsking(stage);
+          else void send(stage).catch(() => {});
+        }}
+      >
+        {stages.map((s) => (
+          <NativeSelectOption key={s} value={s}>
+            {stageLabels[s]}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
       {asking && (
         <SalaryDialog
           stage={asking}
@@ -150,7 +235,7 @@ function ApplicationCard({ application }: { application: ApplicationResponse }) 
           onSave={(salary) => send(asking, salary)}
         />
       )}
-    </Card>
+    </>
   );
 }
 
@@ -212,5 +297,52 @@ function SalaryDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Applications sitting at one stage, longest waiting first: offers out, say. */
+export function ApplicationsAtStage({ stage, empty }: { stage: StageDto; empty: string }) {
+  const applications = useQuery(
+    getPipelineApplicationsOptions({ query: { limit: 20, stage, sort: ["stageChangedAt"] } }),
+  );
+  if (applications.isError)
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        Failed to load the pipeline.
+      </p>
+    );
+  if (applications.isPending) return <p className="text-muted-foreground text-sm">Loading…</p>;
+  if (applications.data.items.length === 0)
+    return <p className="text-muted-foreground text-sm">{empty}</p>;
+  return (
+    <ul className="divide-y rounded-lg border" aria-label={stageLabels[stage]}>
+      {applications.data.items.map((application) => (
+        <li key={application.id} className="flex flex-wrap items-center gap-3 p-3">
+          <div className="min-w-0 flex-1">
+            <Link
+              to="/recruitment/candidates/$candidate"
+              params={{ candidate: application.candidateId }}
+              className="font-medium hover:underline"
+            >
+              {application.candidateName ?? "Unknown candidate"}
+            </Link>
+            <p className="text-muted-foreground text-xs">
+              <Link
+                to="/recruitment/jobs/$job"
+                params={{ job: application.jobId }}
+                className="hover:underline"
+              >
+                {application.jobTitle ?? "Unknown job"}
+              </Link>
+              {application.salary != null && <> · {formatSalary(application.salary)}</>} ·{" "}
+              {sinceText(application.stageChangedAt)}
+            </p>
+          </div>
+          <div className="w-36">
+            <StageControl application={application} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

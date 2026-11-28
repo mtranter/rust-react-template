@@ -50,7 +50,7 @@ export const jobsScenarios: Scenario[] = [
     name: "jobs",
     route: "/recruitment/jobs",
     handlers,
-    shows: (page) => page.getByRole("cell", { name: "Senior Rust Engineer" }),
+    shows: (page) => page.getByRole("link", { name: "Senior Rust Engineer" }),
   },
   {
     name: "jobs-open",

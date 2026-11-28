@@ -10,6 +10,7 @@ import {
   useDataTable,
   useListParams,
 } from "@/components/data-table";
+import { RecordLink } from "@/components/record-link";
 import { Badge } from "@/components/ui/badge";
 import { isUnavailable } from "@/lib/api-errors";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -23,8 +24,6 @@ export type PlacementFilters = {
   to?: string;
 };
 
-const unknown = <span className="text-muted-foreground">Unknown</span>;
-
 const column = createDataTableColumnHelper<PlacementResponse>();
 const columns = column.columns([
   column.accessor("placedOn", {
@@ -34,16 +33,20 @@ const columns = column.columns([
   }),
   column.accessor("candidateName", {
     header: "Candidate",
-    cell: (info) => info.getValue() ?? unknown,
+    cell: (info) => (
+      <RecordLink kind="candidate" id={info.row.original.candidateId} name={info.getValue()} />
+    ),
   }),
   column.accessor("jobTitle", {
     header: "Job",
     enableSorting: false,
-    cell: (info) => info.getValue() ?? unknown,
+    cell: (info) => <RecordLink kind="job" id={info.row.original.jobId} name={info.getValue()} />,
   }),
   column.accessor("clientName", {
     header: "Client",
-    cell: (info) => info.getValue() ?? unknown,
+    cell: (info) => (
+      <RecordLink kind="client" id={info.row.original.clientId} name={info.getValue()} />
+    ),
   }),
   column.accessor("salary", {
     header: "Salary",

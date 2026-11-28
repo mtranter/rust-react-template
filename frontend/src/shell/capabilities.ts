@@ -19,6 +19,7 @@ import {
   PlugIcon,
   SearchIcon,
   ShieldIcon,
+  SunIcon,
   TrendingUpIcon,
   UsersIcon,
 } from "lucide-react";
@@ -83,22 +84,10 @@ const recruitment: Capability = {
   path: "/recruitment",
   areas: [
     {
-      label: "Candidates",
-      to: "/recruitment/candidates",
-      icon: UsersIcon,
-      needs: { resource: "candidate", action: "list" },
-    },
-    {
-      label: "Clients",
-      to: "/recruitment/clients",
-      icon: Building2Icon,
-      needs: { resource: "client", action: "list" },
-    },
-    {
-      label: "Jobs",
-      to: "/recruitment/jobs",
-      icon: BriefcaseIcon,
-      needs: { resource: "job", action: "list" },
+      label: "Today",
+      to: "/recruitment",
+      icon: SunIcon,
+      needs: { resource: "task", action: "list" },
     },
     {
       label: "Pipeline",
@@ -107,22 +96,28 @@ const recruitment: Capability = {
       needs: { resource: "application", action: "list" },
     },
     {
+      label: "Candidates",
+      to: "/recruitment/candidates",
+      icon: UsersIcon,
+      needs: { resource: "candidate", action: "list" },
+    },
+    {
+      label: "Jobs",
+      to: "/recruitment/jobs",
+      icon: BriefcaseIcon,
+      needs: { resource: "job", action: "list" },
+    },
+    {
+      label: "Clients",
+      to: "/recruitment/clients",
+      icon: Building2Icon,
+      needs: { resource: "client", action: "list" },
+    },
+    {
       label: "Interviews",
       to: "/recruitment/interviews",
       icon: CalendarClockIcon,
       needs: { resource: "interview", action: "list" },
-    },
-    {
-      label: "Placements",
-      to: "/recruitment/placements",
-      icon: CircleDollarSignIcon,
-      needs: { resource: "placement", action: "list" },
-    },
-    {
-      label: "Activity",
-      to: "/recruitment/activity",
-      icon: HistoryIcon,
-      needs: { resource: "activity", action: "list" },
     },
     {
       label: "Tasks",
@@ -131,10 +126,22 @@ const recruitment: Capability = {
       needs: { resource: "task", action: "list" },
     },
     {
+      label: "Placements",
+      to: "/recruitment/placements",
+      icon: CircleDollarSignIcon,
+      needs: { resource: "placement", action: "list" },
+    },
+    {
       label: "Business development",
       to: "/recruitment/leads",
       icon: TrendingUpIcon,
       needs: { resource: "lead", action: "list" },
+    },
+    {
+      label: "Activity",
+      to: "/recruitment/activity",
+      icon: HistoryIcon,
+      needs: { resource: "activity", action: "list" },
     },
   ],
 };

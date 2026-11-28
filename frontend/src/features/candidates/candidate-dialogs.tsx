@@ -17,12 +17,16 @@ import { toast } from "@/components/ui/toast";
 import { errorMessage, isPreconditionFailed } from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { PencilIcon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CandidateForm, draftOf, emptyDraft, formFields } from "./candidate-form";
 
+/** Then goes to the new record. */
 export function NewCandidateDialog() {
   const [open, setOpen] = useState(false);
+  const created = useRef<string | undefined>(undefined);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const register = useMutation({
     ...postCandidatesMutation(),
@@ -41,10 +45,17 @@ export function NewCandidateDialog() {
         <CandidateForm
           initial={emptyDraft}
           submitLabel="Add candidate"
-          save={(body) => register.mutateAsync({ body })}
+          save={async (body) => {
+            created.current = (await register.mutateAsync({ body })).id;
+          }}
           onSaved={() => {
             toast.add({ type: "success", title: "Candidate added" });
             setOpen(false);
+            if (created.current)
+              void navigate({
+                to: "/recruitment/candidates/$candidate",
+                params: { candidate: created.current },
+              });
           }}
         />
       </DialogContent>
@@ -52,14 +63,28 @@ export function NewCandidateDialog() {
   );
 }
 
-export function EditCandidateDialog({ candidate }: { candidate: CandidateResponse }) {
+/** `labelled` shows "Edit" beside the icon, as a record's page does. */
+export function EditCandidateDialog({
+  candidate,
+  labelled,
+}: {
+  candidate: CandidateResponse;
+  labelled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={`Edit ${candidate.name}`} />}
+        render={
+          labelled ? (
+            <Button variant="outline" />
+          ) : (
+            <Button variant="ghost" size="icon-sm" aria-label={`Edit ${candidate.name}`} />
+          )
+        }
       >
         <PencilIcon />
+        {labelled && "Edit"}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>

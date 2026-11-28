@@ -30,11 +30,13 @@ import { NotesPage } from "@/pages/notes-page";
 import { RecruitmentActivityPage } from "@/pages/recruitment-activity-page";
 import { RecruitmentCandidatesPage } from "@/pages/recruitment-candidates-page";
 import { RecruitmentClientsPage } from "@/pages/recruitment-clients-page";
+import { RecruitmentDeskPage } from "@/pages/recruitment-desk-page";
 import { RecruitmentInterviewsPage } from "@/pages/recruitment-interviews-page";
 import { RecruitmentJobsPage } from "@/pages/recruitment-jobs-page";
 import { RecruitmentLeadsPage } from "@/pages/recruitment-leads-page";
 import { RecruitmentPipelinePage } from "@/pages/recruitment-pipeline-page";
 import { RecruitmentPlacementsPage } from "@/pages/recruitment-placements-page";
+import { CandidatePage, ClientPage, JobPage } from "@/pages/recruitment-records";
 import { RecruitmentTasksPage } from "@/pages/recruitment-tasks-page";
 import { RolePage } from "@/pages/role-page";
 import { RootLayout } from "@/pages/root-layout";
@@ -239,6 +241,27 @@ const assistantRoute = createRoute({
   component: AssistantPage,
 });
 
+const recruitmentDeskRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment",
+  component: RecruitmentDeskPage,
+});
+const recruitmentCandidateRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/candidates/$candidate",
+  component: CandidatePage,
+});
+const recruitmentJobRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/jobs/$job",
+  component: JobPage,
+});
+const recruitmentClientRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/clients/$client",
+  component: ClientPage,
+});
+
 const recruitmentCandidatesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/recruitment/candidates",
@@ -313,8 +336,12 @@ const recruitmentPlacementsRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     indexRoute,
+    recruitmentDeskRoute,
     recruitmentCandidatesRoute,
+    recruitmentCandidateRoute,
     recruitmentClientsRoute,
+    recruitmentClientRoute,
+    recruitmentJobRoute,
     recruitmentJobsRoute,
     recruitmentPipelineRoute,
     recruitmentInterviewsRoute,

@@ -3,7 +3,7 @@ import {
   getCrmActivitiesOptions,
   getCrmActivitiesQueryKey,
 } from "@/api/@tanstack/react-query.gen";
-import type { CrmActivityKindDto, CrmActivityResponse } from "@/api/types.gen";
+import type { CrmActivityKindDto, CrmActivityResponse, CrmSubjectDto } from "@/api/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -33,12 +33,26 @@ const PAGE = 20;
 export function ActivityTimeline({
   page,
   onPage,
+  subject,
+  clientId,
 }: {
   page: number;
   onPage: (page: number) => void;
+  /** Only what was logged against this candidate, client or contact. */
+  subject?: CrmSubjectDto;
+  /** Everything logged against a client and its contacts. */
+  clientId?: string;
 }) {
   const activities = useQuery({
-    ...getCrmActivitiesOptions({ query: { limit: PAGE, offset: (page - 1) * PAGE } }),
+    ...getCrmActivitiesOptions({
+      query: {
+        limit: PAGE,
+        offset: (page - 1) * PAGE,
+        subjectKind: subject?.kind,
+        subjectId: subject?.id,
+        clientId,
+      },
+    }),
     placeholderData: keepPreviousData,
   });
   if (activities.isError)
@@ -58,7 +72,7 @@ export function ActivityTimeline({
       ) : (
         <ol className="divide-y rounded-lg border">
           {items.map((a) => (
-            <ActivityRow key={a.id} activity={a} />
+            <ActivityRow key={a.id} activity={a} showSubject={!subject} />
           ))}
         </ol>
       )}
@@ -84,7 +98,13 @@ export function ActivityTimeline({
   );
 }
 
-function ActivityRow({ activity }: { activity: CrmActivityResponse }) {
+function ActivityRow({
+  activity,
+  showSubject,
+}: {
+  activity: CrmActivityResponse;
+  showSubject: boolean;
+}) {
   const Icon = kindIcon[activity.kind];
   const queryClient = useQueryClient();
   const remove = useMutation({
@@ -105,7 +125,11 @@ function ActivityRow({ activity }: { activity: CrmActivityResponse }) {
           <Badge variant="secondary">{activityKindLabels[activity.kind]}</Badge>
         </div>
         <div className="text-sm text-muted-foreground">
-          {subjectKindLabels[activity.subject.kind]}: {subjectName(activity.subject)} ·{" "}
+          {showSubject && (
+            <>
+              {subjectKindLabels[activity.subject.kind]}: {subjectName(activity.subject)} ·{" "}
+            </>
+          )}
           <time dateTime={activity.occurredAt}>{formatDateTime(activity.occurredAt)}</time>
         </div>
         {activity.body && <p className="whitespace-pre-wrap text-sm">{activity.body}</p>}

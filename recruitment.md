@@ -26,7 +26,16 @@ The final `CARGO_BUILD_JOBS=2 make check-changed` passes on the branch, e2e incl
 
 App: one **Recruitment** app with areas for Candidates, Clients, Jobs, Pipeline (kanban), Interviews, Placements (with revenue) and the CRM (Activity, Tasks, Leads).
 
+### UX rework: records and a desk, not nine tables
+The app used to be one table per module. It's now built around how a recruiter works:
+- **Today** (`/recruitment`, where the app opens): my follow-ups due, offers out (stage movable in place), interviews coming up, and past interviews still waiting for an outcome.
+- **Record pages** (`/recruitment/candidates/$candidate`, `/jobs/$job`, `/clients/$client`, `src/pages/recruitment-records.tsx`). A candidate's page shows their applications with stage controls, interviews, history and follow-ups, and you can log, put forward or edit from there. A job's page shows its own pipeline board, interviews and brief. A client's page shows its jobs, contacts, history and follow-ups. Log activity and Add follow-up come preset to the record.
+- Every candidate, job and client name links to its record: tables, board cards, interview rows, placements. Creating a candidate, job or client takes you to it.
+- Board cards show time in stage, and the board scrolls instead of cramming 7 columns.
+- Sidebar order follows the work: Today, Pipeline, Candidates, Jobs, Clients, Interviews, Tasks, Placements, Business development, Activity.
+
 Known gaps and follow-ups:
+- Next UX steps, which need backend support: matching candidates to a job by skills ("suggest candidates"), drag and drop on the board, a global search across people/jobs/clients in Go to, and "last contacted" on candidates.
 - No deletes on most aggregates. The client owner is a free-text user id with no picker.
 - The pipeline board loads at most 100 applications, and its pickers show the first 100 candidates and jobs.
 - There's no cross-module existence check on write (ids are trusted, and names come from projections, showing "Unknown" until projected).

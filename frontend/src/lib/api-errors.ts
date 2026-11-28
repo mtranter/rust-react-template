@@ -42,6 +42,11 @@ export function isPreconditionFailed(error: unknown): boolean {
   return isErrorBody(error) && error.code === "precondition_failed";
 }
 
+/** No such resource: a stale link, or one removed meanwhile. */
+export function isNotFound(error: unknown): boolean {
+  return isErrorBody(error) && error.code === "not_found";
+}
+
 /** The caller may not do it: the server's refusal, whatever the SPA showed them. */
 export function isForbidden(error: unknown): boolean {
   return isErrorBody(error) && error.code === "forbidden";

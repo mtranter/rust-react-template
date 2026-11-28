@@ -29,8 +29,18 @@ function errorsOf(errors: unknown[]) {
   return errors.map((message) => ({ message: String(message) }));
 }
 
-/** Puts a candidate forward for a job, at `sourced`; `jobId` preselects the job. */
-export function NewApplicationDialog({ jobId }: { jobId?: string }) {
+/** Puts a candidate forward for a job, at `sourced`; `jobId` or `candidateId` preselects one. */
+export function NewApplicationDialog({
+  jobId,
+  candidateId,
+  label = "Add candidate",
+  variant = "default",
+}: {
+  jobId?: string;
+  candidateId?: string;
+  label?: string;
+  variant?: "default" | "outline";
+}) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const candidates = useQuery({
@@ -38,7 +48,7 @@ export function NewApplicationDialog({ jobId }: { jobId?: string }) {
     enabled: open,
   });
   const jobs = useQuery({
-    ...getJobsOptions({ query: { limit: 100, sort: ["title"] } }),
+    ...getJobsOptions({ query: { limit: 100, sort: ["title"], status: "open" } }),
     enabled: open,
   });
   const create = useMutation({
@@ -47,7 +57,7 @@ export function NewApplicationDialog({ jobId }: { jobId?: string }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: getPipelineApplicationsQueryKey() }),
   });
   const form = useForm({
-    defaultValues: { candidateId: "", jobId: jobId ?? "" },
+    defaultValues: { candidateId: candidateId ?? "", jobId: jobId ?? "" },
     validators: {
       onSubmitAsync: async ({ value }) => {
         try {
@@ -97,11 +107,14 @@ export function NewApplicationDialog({ jobId }: { jobId?: string }) {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) form.setFieldValue("jobId", jobId ?? "");
+        if (next) {
+          form.setFieldValue("jobId", jobId ?? "");
+          form.setFieldValue("candidateId", candidateId ?? "");
+        }
       }}
     >
-      <DialogTrigger render={<Button />}>
-        <PlusIcon /> Add candidate
+      <DialogTrigger render={<Button variant={variant} />}>
+        <PlusIcon /> {label}
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

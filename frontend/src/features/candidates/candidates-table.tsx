@@ -18,6 +18,7 @@ import {
 } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { EditCandidateDialog } from "./candidate-dialogs";
 import { remoteLabels, salaryText, seniorityLabels, statusLabels, statusVariants } from "./labels";
 
@@ -28,7 +29,13 @@ const columns = column.columns([
     enableHiding: false,
     cell: (info) => (
       <div>
-        <div className="font-medium">{info.getValue()}</div>
+        <Link
+          to="/recruitment/candidates/$candidate"
+          params={{ candidate: info.row.original.id }}
+          className="font-medium hover:underline"
+        >
+          {info.getValue()}
+        </Link>
         {info.row.original.email && (
           <div className="text-xs text-muted-foreground">{info.row.original.email}</div>
         )}

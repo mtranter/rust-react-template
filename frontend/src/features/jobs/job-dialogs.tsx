@@ -17,12 +17,19 @@ import { toast } from "@/components/ui/toast";
 import { errorMessage, isPreconditionFailed } from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { PencilIcon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { JobForm, formFields, valuesOf } from "./job-form";
 
-export function NewJobDialog() {
+/** Opens a job, for `clientId` if given; then goes to it. */
+export function NewJobDialog({
+  clientId,
+  variant = "default",
+}: { clientId?: string; variant?: "default" | "outline" } = {}) {
   const [open, setOpen] = useState(false);
+  const created = useRef<string | undefined>(undefined);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const create = useMutation({
     ...postJobsMutation(),
@@ -31,7 +38,7 @@ export function NewJobDialog() {
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
+      <DialogTrigger render={<Button variant={variant} />}>
         <PlusIcon /> Open job
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -39,12 +46,16 @@ export function NewJobDialog() {
           <DialogTitle>Open job</DialogTitle>
         </DialogHeader>
         <JobForm
-          initial={valuesOf()}
+          initial={valuesOf(undefined, clientId)}
           submitLabel="Open job"
-          save={(body) => create.mutateAsync({ body })}
+          save={async (body) => {
+            created.current = (await create.mutateAsync({ body })).id;
+          }}
           onSaved={() => {
             toast.add({ type: "success", title: "Job opened" });
             setOpen(false);
+            if (created.current)
+              void navigate({ to: "/recruitment/jobs/$job", params: { job: created.current } });
           }}
         />
       </DialogContent>
@@ -52,14 +63,28 @@ export function NewJobDialog() {
   );
 }
 
-export function EditJobDialog({ job }: { job: JobResponse }) {
+/** `labelled` shows "Edit" beside the icon, as a record's page does. */
+export function EditJobDialog({
+  job,
+  labelled,
+}: {
+  job: JobResponse;
+  labelled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={`Edit ${job.title}`} />}
+        render={
+          labelled ? (
+            <Button variant="outline" />
+          ) : (
+            <Button variant="ghost" size="icon-sm" aria-label={`Edit ${job.title}`} />
+          )
+        }
       >
         <PencilIcon />
+        {labelled && "Edit"}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>

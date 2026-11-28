@@ -17,12 +17,16 @@ import { toast } from "@/components/ui/toast";
 import { errorMessage, isPreconditionFailed } from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { PencilIcon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ClientForm, formFields, valuesOf } from "./client-form";
 
+/** Then goes to the new record. */
 export function NewClientDialog() {
   const [open, setOpen] = useState(false);
+  const created = useRef<string | undefined>(undefined);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const create = useMutation({
     ...postClientsMutation(),
@@ -41,10 +45,17 @@ export function NewClientDialog() {
         <ClientForm
           initial={valuesOf()}
           submitLabel="Create client"
-          save={(body) => create.mutateAsync({ body })}
+          save={async (body) => {
+            created.current = (await create.mutateAsync({ body })).id;
+          }}
           onSaved={() => {
             toast.add({ type: "success", title: "Client created" });
             setOpen(false);
+            if (created.current)
+              void navigate({
+                to: "/recruitment/clients/$client",
+                params: { client: created.current },
+              });
           }}
         />
       </DialogContent>
@@ -52,14 +63,28 @@ export function NewClientDialog() {
   );
 }
 
-export function EditClientDialog({ client }: { client: ClientResponse }) {
+/** `labelled` shows "Edit" beside the icon, as a record's page does. */
+export function EditClientDialog({
+  client,
+  labelled,
+}: {
+  client: ClientResponse;
+  labelled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={`Edit ${client.name}`} />}
+        render={
+          labelled ? (
+            <Button variant="outline" />
+          ) : (
+            <Button variant="ghost" size="icon-sm" aria-label={`Edit ${client.name}`} />
+          )
+        }
       >
         <PencilIcon />
+        {labelled && "Edit"}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
