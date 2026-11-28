@@ -110,7 +110,11 @@ export function CandidateApplications({ candidateId }: { candidateId: string }) 
     );
   if (applications.isPending) return <p className="text-muted-foreground text-sm">Loading…</p>;
   if (applications.data.items.length === 0)
-    return <EmptySection>Not put forward for any job yet. Put them forward to start their pipeline.</EmptySection>;
+    return (
+      <EmptySection>
+        Not put forward for any job yet. Put them forward to start their pipeline.
+      </EmptySection>
+    );
   return (
     <ul className="divide-y rounded-lg border bg-card" aria-label="Applications">
       {applications.data.items.map((application) => (
