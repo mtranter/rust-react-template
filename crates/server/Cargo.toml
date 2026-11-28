@@ -62,6 +62,8 @@ notes.workspace = true
 note-search.workspace = true
 candidates.workspace = true
 clients.workspace = true
+jobs.workspace = true
+crm.workspace = true
 poem.workspace = true
 poem-openapi.workspace = true
 tokio.workspace = true
@@ -86,7 +88,7 @@ rust-embed = { version = "8", optional = true, features = ["mime-guess"] }
 default = []
 embed-frontend = ["dep:rust-embed", "poem/embed"]
 # Builds the `seed` bin; prod images are built without it (ADR 0021).
-seed = ["assistant/seed", "users/seed", "notes/seed", "clients/seed", "candidates/seed"]
+seed = ["assistant/seed", "users/seed", "notes/seed", "clients/seed", "candidates/seed", "crm/seed", "jobs/seed"]
 
 [dev-dependencies]
 app-test-db.workspace = true

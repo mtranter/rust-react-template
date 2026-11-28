@@ -90,6 +90,12 @@ const recruitment: Capability = {
       icon: Building2Icon,
       needs: { resource: "client", action: "list" },
     },
+    {
+      label: "Jobs",
+      to: "/recruitment/jobs",
+      icon: BriefcaseIcon,
+      needs: { resource: "job", action: "list" },
+    },
   ],
 };
 

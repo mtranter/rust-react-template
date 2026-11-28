@@ -10,6 +10,7 @@ import {
 } from "@/features/access";
 import { validateCandidatesSearch } from "@/features/candidates";
 import { clientSortKeys } from "@/features/clients";
+import { validateJobsSearch } from "@/features/jobs";
 import { noteSummarySortKeys } from "@/features/note-search";
 import { noteSortKeys } from "@/features/notes";
 import { ThemeLoader } from "@/lib/theming";
@@ -26,6 +27,7 @@ import { IntegrationPage, IntegrationsPage } from "@/pages/integrations-page";
 import { NotesPage } from "@/pages/notes-page";
 import { RecruitmentCandidatesPage } from "@/pages/recruitment-candidates-page";
 import { RecruitmentClientsPage } from "@/pages/recruitment-clients-page";
+import { RecruitmentJobsPage } from "@/pages/recruitment-jobs-page";
 import { RolePage } from "@/pages/role-page";
 import { RootLayout } from "@/pages/root-layout";
 import { SearchPage } from "@/pages/search-page";
@@ -242,12 +244,19 @@ const recruitmentClientsRoute = createRoute({
     validateListSearch<ClientSort>(search, clientSortKeys),
   component: RecruitmentClientsPage,
 });
+const recruitmentJobsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/jobs",
+  validateSearch: validateJobsSearch,
+  component: RecruitmentJobsPage,
+});
 
 const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     indexRoute,
     recruitmentCandidatesRoute,
     recruitmentClientsRoute,
+    recruitmentJobsRoute,
     notesRoute.addChildren([notesIndexRoute, notesSearchRoute]),
     homeRoute,
     searchRoute,

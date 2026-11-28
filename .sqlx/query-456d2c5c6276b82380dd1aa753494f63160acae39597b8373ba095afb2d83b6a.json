@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    INSERT INTO jobs.job (id, client_id, title, description, required_skills,\n                                          salary_min, salary_max, location, workplace, status,\n                                          created_at, version)\n                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1)\n                    RETURNING version\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "jobs.job",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "456d2c5c6276b82380dd1aa753494f63160acae39597b8373ba095afb2d83b6a"
+}

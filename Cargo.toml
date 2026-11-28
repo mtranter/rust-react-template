@@ -64,6 +64,10 @@ clients-api = { path = "crates/capabilities/recruitment/clients/api" }
 clients = { path = "crates/capabilities/recruitment/clients/core" }
 candidates-api = { path = "crates/capabilities/recruitment/candidates/api" }
 candidates = { path = "crates/capabilities/recruitment/candidates/core" }
+crm-api = { path = "crates/capabilities/recruitment/crm/api" }
+crm = { path = "crates/capabilities/recruitment/crm/core" }
+jobs-api = { path = "crates/capabilities/recruitment/jobs/api" }
+jobs = { path = "crates/capabilities/recruitment/jobs/core" }
 
 # poem 3.1.x <-> poem-openapi 5.1.x are released in lockstep; bump together.
 poem = "3.1"

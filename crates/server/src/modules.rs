@@ -23,6 +23,8 @@ impl Composition for Registered {
         note_search::NoteSearchEndpoints,
         clients::ClientsEndpoints,
         candidates::CandidatesEndpoints,
+        crm::CrmEndpoints,
+        jobs::JobsEndpoints,
     );
 
     fn modules() -> Vec<Module> {
@@ -36,6 +38,8 @@ impl Composition for Registered {
             note_search::module(),
             clients::module(),
             candidates::module(),
+            crm::module(),
+            jobs::module(),
         ]
     }
 }

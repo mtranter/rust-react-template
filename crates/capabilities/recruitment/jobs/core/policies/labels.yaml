@@ -1,0 +1,11 @@
+apiVersion: auth.flagrante.io/v1
+labels:
+  module: Jobs
+  resources:
+    - resource: job
+      label: Jobs
+      actions:
+        create: Open
+        view: View
+        update: Update
+        list: List

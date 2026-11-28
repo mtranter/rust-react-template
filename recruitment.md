@@ -22,6 +22,8 @@ Coordinator log. Built by a swarm of workers, one module (backend crate + fronte
 - No external integrations (job boards, LinkedIn) in this pass.
 
 ## Log
+- 11:45 crm compiles. Topics: crm.activity.v1 (ActivityLogged/Edited/Deleted), crm.task.v1 (TaskCreated/Edited/Completed/Reopened/TaskDue) and crm.lead.v1 (LeadOpened/Edited/StageChanged/Won/Lost/Converted).
+- 11:39 candidates done (a3d87f1 frontend). The jobs topic is `jobs.job.v1`: events jobs.job_opened and jobs.job_updated carry Job {id, clientId, title, requiredSkills, salaryMin?, salaryMax?, location, workplace, status open|on_hold|filled|closed}. A failed `make spec` truncates openapi.json, so restore it from git.
 - 11:38 giraffe done (c35d8d5): registered clients and candidates, added the Recruitment app with both Areas and the clients UI (4 tests pass). openapi.json is not regenerated yet (crm didn't compile at the time). Test linking OOM-killed under concurrent builds, so workers now use CARGO_BUILD_JOBS=2.
 - 11:29 candidates backend committed (6e979aa, 23 tests pass). Topic `candidates.candidate.v1`, keyed by candidate id, retention 7d. Events `candidates.candidate_registered` and `candidates.candidate_updated` carry Candidate {id, name, email?, skills[], seniority junior..principal, location, remotePreference onsite|hybrid|remote, salaryExpectation?, status active|passive|placed|archived}. Private notes are not published. Final MODULE numbers: jobs=5, crm=6.
 - 11:28 Phase 2 workers auto-spawned: ladybug (crm, MODULE=6) and hamster (jobs, MODULE=5). The next free MODULE is 7.
@@ -43,3 +45,11 @@ Coordinator log. Built by a swarm of workers, one module (backend crate + fronte
 - Topic `candidates.candidate.v1` (`candidates_api::events::v1::CandidateTopic`), keyed by id, 7d retention: `CandidateRegistered`, `CandidateUpdated`. Entity carries everything except notes; enums as lowercase strings.
 - Assumptions: notes never published; skills normalised (trimmed, de-duped ignoring case); no delete, archive via status; scaffolded search projection dropped (list filters on own table do the job); single currency.
 - Frontend: `/recruitment/candidates` with filters in the URL and add/edit dialogs (412 reload).
+
+### jobs (hamster)
+- Module `jobs` (crates/capabilities/recruitment/jobs, seed MODULE=5): aggregate Job {clientId (clients' id, plain uuid, no FK), title, description, requiredSkills (deduped ignoring case, ≤50), salaryMin/salaryMax (yearly whole units, min ≤ max, both optional), location, workplace onsite|hybrid|remote, status open|on_hold|filled|closed}.
+- Ops: open_job (POST /jobs), get_job, update_job (PUT /jobs/:id, If-Match, whole replace incl. status), list_jobs (filters clientId, status, skill; sort title|clientName|status|createdAt; answers 503 until the copy of clients has caught up). Policy resource `job`, attrs id, clientId, status.
+- Projection: `jobs.client` (id, name) from `clients.client.v1` from earliest, queue `jobs.copy_clients`. Jobs show and sort by client name from it; an unknown client shows as no name.
+- Topic `jobs.job.v1` (jobs_api::events::v1::JobTopic), key = job id, events JobOpened (`jobs.job_opened`), JobUpdated (`jobs.job_updated`). Entity v1::Job {id, clientId, title, requiredSkills, salaryMin?, salaryMax?, location, workplace, status}. Description is deliberately not published. A status change is a JobUpdated (read `status`).
+- Frontend: Recruitment › Jobs (/recruitment/jobs): a table with filters (client, status, skill) kept in the URL, open/edit dialogs with a client picker (first 100 clients by name).
+- Assumptions: there's no client-existence check on write, because clients exposes no -api trait yet. A job may name a client the copy doesn't know yet. There's no job delete. Salary currency isn't modelled. Seeds point at clients' seeded ids (well_known_id(3,1,1|2)).

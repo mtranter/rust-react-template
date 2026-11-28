@@ -1418,6 +1418,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "crm"
+version = "0.1.0"
+dependencies = [
+ "app-authz",
+ "app-db",
+ "app-domain",
+ "app-error",
+ "app-events",
+ "app-module",
+ "app-persistence",
+ "app-test-db",
+ "app-test-support",
+ "app-web",
+ "async-trait",
+ "candidates-api",
+ "chrono",
+ "clients-api",
+ "crm",
+ "crm-api",
+ "poem",
+ "poem-openapi",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "strum",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "crm-api"
+version = "0.1.0"
+dependencies = [
+ "app-events",
+ "chrono",
+ "serde",
+ "uuid",
+]
+
+[[package]]
 name = "crossbeam-queue"
 version = "0.3.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2708,6 +2749,44 @@ checksum = "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264"
 dependencies = [
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "jobs"
+version = "0.1.0"
+dependencies = [
+ "app-authz",
+ "app-db",
+ "app-domain",
+ "app-error",
+ "app-events",
+ "app-module",
+ "app-persistence",
+ "app-test-db",
+ "app-test-support",
+ "app-web",
+ "async-trait",
+ "chrono",
+ "clients-api",
+ "jobs",
+ "jobs-api",
+ "poem",
+ "poem-openapi",
+ "serde_json",
+ "sqlx",
+ "strum",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "jobs-api"
+version = "0.1.0"
+dependencies = [
+ "app-events",
+ "serde",
+ "uuid",
 ]
 
 [[package]]
@@ -4763,7 +4842,9 @@ dependencies = [
  "clients",
  "connections",
  "connections-api",
+ "crm",
  "figment",
+ "jobs",
  "note-search",
  "notes",
  "opentelemetry",
