@@ -21,7 +21,21 @@ Coordinator log. Built by a swarm of workers, one module (backend crate + fronte
 - Reference modules (notes, etc.) left in place.
 - No external integrations (job boards, LinkedIn) in this pass.
 
+## Status (12:30): all 7 modules done
+The final `CARGO_BUILD_JOBS=2 make check-changed` passes on the branch, e2e included (run by owl after the last commit).
+
+App: one **Recruitment** app with areas for Candidates, Clients, Jobs, Pipeline (kanban), Interviews, Placements (with revenue) and the CRM (Activity, Tasks, Leads).
+
+Known gaps and follow-ups:
+- No deletes on most aggregates. The client owner is a free-text user id with no picker.
+- The pipeline board loads at most 100 applications, and its pickers show the first 100 candidates and jobs.
+- There's no cross-module existence check on write (ids are trusted, and names come from projections, showing "Unknown" until projected).
+- Single currency.
+- Full `make check` and `check-init` were not run, by request. Note that `make init` / check-init may need updating for the new modules.
+- The 15 GB box OOMs on parallel test links, so use CARGO_BUILD_JOBS=2.
+
 ## Log
+- 12:30 placements done (55dc2f5, 3242631, ef968a7, 28+4 tests). A placement is made on stage_changed→placed, with the fee taken from the client's feeBasisPoints at that moment, plus a revenue report by month and client. Topic placements.placement.v1.
 - 12:09 pipeline done (lobster, fe80c3b, 22 backend + 3 frontend tests pass). Its shared lines are in the working tree for mosquito's registration commit: Cargo.toml/deny/server Cargo/modules.rs entries, composed_app TOOLS (create_application, get_application, move_application, list_applications), router.tsx /recruitment/pipeline route (search `jobId`), capabilities.ts Pipeline area (KanbanIcon, needs application/list), screens/scenarios.ts `pipelineScenarios`, openapi.json.
 
 ### pipeline (lobster)
@@ -32,6 +46,7 @@ Coordinator log. Built by a swarm of workers, one module (backend crate + fronte
 - Topic `pipeline.application.v1` (pipeline_api::events::v1::ApplicationTopic), key = id, events ApplicationCreated (`pipeline.application_created`), StageChanged (`pipeline.stage_changed`). Entity {id, candidateId, jobId, stage, previousStage? (only on StageChanged), salary?}.
 - Frontend: Recruitment › Pipeline (/recruitment/pipeline?jobId=). A kanban with one column per stage and a card per application. The stage select moves it with If-Match. Moving to offer (or to placed with no salary) opens a salary dialog. There's an Add candidate dialog (candidate and job pickers, first 100 of each) and a job filter in the URL.
 - Assumptions: there's no candidate/job existence check on write (neither exposes an -api trait), so unknown names show as "Unknown". There's no delete. Seeds use candidates' and jobs' seeded ids (well_known_id(4,1,1|2), (5,1,1|2)). Single currency. The board loads up to 100 applications (no paging on the board).
+- 12:13 pipeline done (fe80c3b, 22+3 tests). Shared commit fb049c1 by mosquito covers pipeline and interviews registration, the interviews UI and openapi.json. Verified in a clean worktree: cargo check --workspace --all-targets, check-modules, tsc, biome and vitest (203 pass). Only placements remains.
 - 12:05 interviews backend committed (7250ccd, 26 tests pass). Topic interviews.interview.v1 with events InterviewScheduled, Rescheduled, Cancelled and OutcomeRecorded. Feedback is never published. mosquito now owns the phase 3/4 shared registration files and openapi.json. crm done (7d24922, 4cae040, 3bdab4d). pipeline-api committed (2b08374).
 - 11:57 Final pipeline schema: Application {id, candidateId, jobId, stage, previousStage?, salary?}. There is no candidateName/jobTitle, so consumers project candidates/jobs themselves. placed is final.
 - 11:54 Pipeline schema (planned): topic pipeline.application.v1, keyed by application id. Events pipeline.application_created and pipeline.stage_changed carry Application {id, candidateId, jobId, stage sourced..placed|rejected, previousStage?, salary? (set on offer/placed), candidateName, jobTitle}. Phase 4 (interviews and placements) starts now against this schema.
