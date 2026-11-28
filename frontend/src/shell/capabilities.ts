@@ -5,6 +5,7 @@ import {
   BriefcaseIcon,
   Building2Icon,
   CalendarClockIcon,
+  CircleDollarSignIcon,
   EyeIcon,
   HistoryIcon,
   KanbanIcon,
@@ -110,6 +111,12 @@ const recruitment: Capability = {
       to: "/recruitment/interviews",
       icon: CalendarClockIcon,
       needs: { resource: "interview", action: "list" },
+    },
+    {
+      label: "Placements",
+      to: "/recruitment/placements",
+      icon: CircleDollarSignIcon,
+      needs: { resource: "placement", action: "list" },
     },
     {
       label: "Activity",

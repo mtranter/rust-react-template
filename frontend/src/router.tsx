@@ -14,6 +14,7 @@ import { validateInterviewsSearch } from "@/features/interviews";
 import { validateJobsSearch } from "@/features/jobs";
 import { noteSummarySortKeys } from "@/features/note-search";
 import { noteSortKeys } from "@/features/notes";
+import { validatePlacementsSearch } from "@/features/placements";
 import { ThemeLoader } from "@/lib/theming";
 import {
   AccessAuditPage,
@@ -33,6 +34,7 @@ import { RecruitmentInterviewsPage } from "@/pages/recruitment-interviews-page";
 import { RecruitmentJobsPage } from "@/pages/recruitment-jobs-page";
 import { RecruitmentLeadsPage } from "@/pages/recruitment-leads-page";
 import { RecruitmentPipelinePage } from "@/pages/recruitment-pipeline-page";
+import { RecruitmentPlacementsPage } from "@/pages/recruitment-placements-page";
 import { RecruitmentTasksPage } from "@/pages/recruitment-tasks-page";
 import { RolePage } from "@/pages/role-page";
 import { RootLayout } from "@/pages/root-layout";
@@ -301,6 +303,13 @@ const recruitmentInterviewsRoute = createRoute({
   component: RecruitmentInterviewsPage,
 });
 
+const recruitmentPlacementsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/recruitment/placements",
+  validateSearch: validatePlacementsSearch,
+  component: RecruitmentPlacementsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     indexRoute,
@@ -309,6 +318,7 @@ const routeTree = rootRoute.addChildren([
     recruitmentJobsRoute,
     recruitmentPipelineRoute,
     recruitmentInterviewsRoute,
+    recruitmentPlacementsRoute,
     recruitmentActivityRoute,
     recruitmentTasksRoute,
     recruitmentLeadsRoute,
