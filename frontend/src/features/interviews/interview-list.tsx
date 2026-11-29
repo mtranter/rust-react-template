@@ -7,11 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useState } from "react";
-import {
-  CancelInterviewButton,
-  RecordOutcomeDialog,
-  RescheduleInterviewDialog,
-} from "./interview-dialogs";
+import { CancelInterviewButton } from "./cancel-interview-button";
 import {
   kindLabels,
   outcomeLabels,
@@ -20,6 +16,8 @@ import {
   statusVariants,
   when,
 } from "./labels";
+import { RecordOutcomeDialog } from "./record-outcome-dialog";
+import { RescheduleInterviewDialog } from "./reschedule-interview-dialog";
 
 /**
  * Interviews as a short list for a record or the desk: one candidate's or one job's, or every

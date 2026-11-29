@@ -14,11 +14,7 @@ import { RecordLink } from "@/components/record-link";
 import { Badge } from "@/components/ui/badge";
 import { isUnavailable } from "@/lib/api-errors";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import {
-  CancelInterviewButton,
-  RecordOutcomeDialog,
-  RescheduleInterviewDialog,
-} from "./interview-dialogs";
+import { CancelInterviewButton } from "./cancel-interview-button";
 import {
   kindLabels,
   outcomeLabels,
@@ -27,6 +23,8 @@ import {
   statusVariants,
   when,
 } from "./labels";
+import { RecordOutcomeDialog } from "./record-outcome-dialog";
+import { RescheduleInterviewDialog } from "./reschedule-interview-dialog";
 
 export type InterviewFilters = {
   status?: InterviewStatusDto;
