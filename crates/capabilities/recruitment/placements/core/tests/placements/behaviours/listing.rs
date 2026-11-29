@@ -18,6 +18,11 @@ async fn placements_are_listed_most_recently_placed_first(pool: PgPool) {
         page.ids(),
         [made.id().to_string(), PLACEMENT_ID_FIRST.to_string()]
     );
+    assert_eq!(page.item(made.id())["jobTitle"], "Frontend Developer");
+    assert_eq!(
+        page.item(PLACEMENT_ID_FIRST)["jobTitle"],
+        "Senior Rust Engineer"
+    );
 }
 
 #[app_test_db::test(crate::driver::TEMPLATE)]

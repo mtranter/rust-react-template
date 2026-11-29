@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO placements.client (id, name) VALUES ($1, $2)\n            ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "57f26ff50bbf8fbc0ea44e22d8754fb7b10e43fee05df5b585e1cb539dff1a81"
+}

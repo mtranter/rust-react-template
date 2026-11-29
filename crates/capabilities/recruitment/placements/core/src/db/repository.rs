@@ -110,7 +110,6 @@ struct ListingRow {
     #[sqlx(flatten)]
     placement: PlacementRow,
     candidate_name: Option<String>,
-    job_title: Option<String>,
     client_name: Option<String>,
 }
 
@@ -119,7 +118,7 @@ impl ListingRow {
         Ok(PlacementListing {
             placement: self.placement.restore()?,
             candidate_name: self.candidate_name,
-            job_title: self.job_title,
+            job_title: None,
             client_name: self.client_name,
         })
     }
@@ -129,7 +128,6 @@ fn push_from(sql: &mut QueryBuilder<Postgres>, filter: &PlacementFilter, rows: &
     sql.push(
         " FROM placements.placement p \
          LEFT JOIN placements.candidate ca ON ca.id = p.candidate_id \
-         LEFT JOIN placements.job j ON j.id = p.job_id \
          LEFT JOIN placements.client cl ON cl.id = p.client_id WHERE TRUE",
     );
     push_scope::<PlacementColumns>(sql, Clause::And, rows);
@@ -147,7 +145,7 @@ fn push_from(sql: &mut QueryBuilder<Postgres>, filter: &PlacementFilter, rows: &
     }
 }
 
-const NAMES: &str = ", ca.name AS candidate_name, j.title AS job_title, cl.name AS client_name";
+const NAMES: &str = ", ca.name AS candidate_name, cl.name AS client_name";
 
 #[async_trait::async_trait]
 impl PlacementRepository for PgPlacementRepository {
@@ -173,31 +171,6 @@ impl PlacementRepository for PgPlacementRepository {
         .await
         .map_err(AppError::internal)?;
         Ok(id.map(PlacementId::from_uuid))
-    }
-
-    async fn listing(&self, placement: Versioned<Placement>) -> AppResult<PlacementListing> {
-        self.copies.serving().await?;
-        let terms = placement.entity.terms();
-        let names = sqlx::query!(
-            r#"
-            SELECT
-                (SELECT name FROM placements.candidate WHERE id = $1) AS candidate_name,
-                (SELECT title FROM placements.job WHERE id = $2) AS job_title,
-                (SELECT name FROM placements.client WHERE id = $3) AS client_name
-            "#,
-            terms.candidate_id,
-            terms.job_id,
-            terms.client_id,
-        )
-        .fetch_one(&self.pool)
-        .await
-        .map_err(AppError::internal)?;
-        Ok(PlacementListing {
-            placement,
-            candidate_name: names.candidate_name,
-            job_title: names.job_title,
-            client_name: names.client_name,
-        })
     }
 
     async fn list(

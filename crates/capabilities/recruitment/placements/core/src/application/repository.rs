@@ -25,8 +25,10 @@ pub struct PlacementFilter {
     pub to: Option<NaiveDate>,
 }
 
-/// A placement as it is shown: with the names the copies of candidates, jobs
-/// and clients know, `None` while one is unknown to them.
+/// A placement as it is shown: with its candidate's, job's and client's names,
+/// `None` while one is unknown. A list takes the candidate's and client's from
+/// this module's copies, which it sorts by, and enriches the page with the
+/// jobs'; a single placement takes all three from their modules.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlacementListing {
     pub placement: Versioned<Placement>,
@@ -41,8 +43,6 @@ pub trait PlacementRepository: Send + Sync {
     async fn get(&self, id: PlacementId) -> AppResult<Option<Versioned<Placement>>>;
     /// The placement made from the application, if any.
     async fn of_application(&self, application_id: Uuid) -> AppResult<Option<PlacementId>>;
-    /// With the names from the copies; `unavailable` until they have caught up.
-    async fn listing(&self, placement: Versioned<Placement>) -> AppResult<PlacementListing>;
     /// Most-recently placed first unless sorted otherwise. Only the rows the
     /// caller may see, counted in the total too; `unavailable` until the copies
     /// have caught up.

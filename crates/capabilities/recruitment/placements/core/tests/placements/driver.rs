@@ -13,6 +13,7 @@ use app_test_db::Template;
 use app_web::testing::{Call, Page, Refused, TestApi};
 use app_web::{Accept, JwtVerifier, json_newtype};
 use async_trait::async_trait;
+use candidates_api::CandidateDirectory;
 use candidates_api::events::v1 as candidates;
 use clients_api::ClientDirectory;
 use clients_api::events::v1 as clients;
@@ -144,12 +145,28 @@ pub fn application(
     }
 }
 
-/// Stands in for the jobs and clients modules, which these tests don't run:
-/// knows the jobs and clients the driver has published.
+/// Stands in for the candidates, jobs and clients modules, which these tests
+/// don't run: knows what the driver has published of each.
 #[derive(Default)]
 struct Providers {
+    candidates: Mutex<HashMap<Uuid, candidates::Candidate>>,
     jobs: Mutex<HashMap<Uuid, jobs::Job>>,
     clients: Mutex<HashMap<Uuid, clients::Client>>,
+}
+
+#[async_trait]
+impl CandidateDirectory for Providers {
+    async fn exists(&self, id: Uuid) -> AppResult<bool> {
+        Ok(self.candidates.lock().unwrap().contains_key(&id))
+    }
+
+    async fn names(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
+        let candidates = self.candidates.lock().unwrap();
+        Ok(ids
+            .iter()
+            .filter_map(|id| candidates.get(id).map(|c| (*id, c.name.clone())))
+            .collect())
+    }
 }
 
 #[async_trait]
@@ -188,7 +205,7 @@ impl ClientDirectory for Providers {
 }
 
 fn handlers(ctx: &Context, providers: &Arc<Providers>) -> Handlers {
-    placements::handlers(ctx, providers.clone(), providers.clone())
+    placements::handlers(ctx, providers.clone(), providers.clone(), providers.clone())
 }
 
 pub struct Placements {
@@ -229,6 +246,7 @@ impl Placements {
         let api = TestApi::new(PlacementsEndpoints, ctx.idempotency(), |app| {
             app.accept(placements::provider(
                 &ctx,
+                providers.clone(),
                 providers.clone(),
                 providers.clone(),
             ))
@@ -365,6 +383,11 @@ impl Placements {
     }
 
     pub async fn candidate_published(&self, candidate: candidates::Candidate) {
+        self.providers
+            .candidates
+            .lock()
+            .unwrap()
+            .insert(candidate.id, candidate.clone());
         let version = self.next_version(format!("c{}", candidate.id));
         self.publish(PendingEvent::on::<candidates::CandidateTopic>(
             version,

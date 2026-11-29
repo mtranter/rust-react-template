@@ -27,12 +27,9 @@ async fn an_unknown_or_malformed_placement_is_not_found(pool: PgPool) {
 }
 
 #[app_test_db::test(crate::driver::TEMPLATE)]
-async fn a_placement_is_unavailable_until_the_copies_catch_up(pool: PgPool) {
+async fn a_placement_is_found_with_its_names_before_the_copies_catch_up(pool: PgPool) {
     let placements = Placements::added_after_the_seeds(pool).await;
-    assert_eq!(
-        placements.get(PLACEMENT_ID_FIRST).await,
-        Err(Refusal::Unavailable)
-    );
-    placements.run_pending_events().await;
-    assert!(placements.get(PLACEMENT_ID_FIRST).await.is_ok());
+    let placement = placements.get(PLACEMENT_ID_FIRST).await.unwrap();
+    assert_json_matches!(placement, "$.candidateName", "Grace Hopper");
+    assert_json_matches!(placement, "$.clientName", "Acme");
 }

@@ -7,9 +7,7 @@ mod migrations;
 mod repository;
 mod revenue;
 
-pub use copies::{
-    COPIES, COPY_CANDIDATES, COPY_CLIENTS, COPY_JOBS, CandidateRows, ClientRows, JobRows,
-};
+pub use copies::{COPIES, COPY_CANDIDATES, COPY_CLIENTS, CandidateRows, ClientRows};
 pub use migrations::{MIGRATOR, SCHEMA, migrations};
 pub use repository::{PgPlacementRepository, PlacementColumns};
 pub use revenue::PgRevenueReports;

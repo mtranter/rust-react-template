@@ -5,15 +5,13 @@ use app_events::TopicEnvelope;
 use async_trait::async_trait;
 use candidates_api::events::v1::{CandidateEvent, CandidateTopic};
 use clients_api::events::v1::{ClientEvent, ClientTopic};
-use jobs_api::events::v1::{JobEvent, JobTopic};
 use uuid::Uuid;
 
 /// The queues feeding the first generation of each copy: renaming one strands
 /// its copy, so a new shape is a new generation (a `_v2` queue and table).
 pub const COPY_CANDIDATES: &str = "placements.copy_candidates";
-pub const COPY_JOBS: &str = "placements.copy_jobs";
 pub const COPY_CLIENTS: &str = "placements.copy_clients";
-pub const COPIES: &[&str] = &[COPY_CANDIDATES, COPY_JOBS, COPY_CLIENTS];
+pub const COPIES: &[&str] = &[COPY_CANDIDATES, COPY_CLIENTS];
 
 fn key(key: &str) -> AppResult<Uuid> {
     key.parse().map_err(AppError::internal)
@@ -53,41 +51,6 @@ impl Project<CandidateTopic> for CandidateRows {
     }
 }
 
-pub struct JobRows;
-
-#[async_trait]
-impl Project<JobTopic> for JobRows {
-    fn removes(&self, event: &JobEvent) -> bool {
-        match event {
-            JobEvent::Opened | JobEvent::Updated => false,
-        }
-    }
-
-    async fn put(&self, tx: &mut Tx, event: &TopicEnvelope<JobTopic>) -> AppResult<()> {
-        sqlx::query!(
-            r#"
-            INSERT INTO placements.job (id, client_id, title) VALUES ($1, $2, $3)
-            ON CONFLICT (id) DO UPDATE SET client_id = EXCLUDED.client_id, title = EXCLUDED.title
-            "#,
-            event.entity.id,
-            event.entity.client_id,
-            event.entity.title,
-        )
-        .execute(conn(tx))
-        .await
-        .map_err(AppError::internal)?;
-        Ok(())
-    }
-
-    async fn remove(&self, tx: &mut Tx, id: &str) -> AppResult<()> {
-        sqlx::query!("DELETE FROM placements.job WHERE id = $1", key(id)?)
-            .execute(conn(tx))
-            .await
-            .map_err(AppError::internal)?;
-        Ok(())
-    }
-}
-
 pub struct ClientRows;
 
 #[async_trait]
@@ -99,17 +62,13 @@ impl Project<ClientTopic> for ClientRows {
     }
 
     async fn put(&self, tx: &mut Tx, event: &TopicEnvelope<ClientTopic>) -> AppResult<()> {
-        let fee_basis_points =
-            i32::try_from(event.entity.fee_basis_points).map_err(AppError::internal)?;
         sqlx::query!(
             r#"
-            INSERT INTO placements.client (id, name, fee_basis_points) VALUES ($1, $2, $3)
-            ON CONFLICT (id) DO UPDATE
-            SET name = EXCLUDED.name, fee_basis_points = EXCLUDED.fee_basis_points
+            INSERT INTO placements.client (id, name) VALUES ($1, $2)
+            ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name
             "#,
             event.entity.id,
             event.entity.name,
-            fee_basis_points,
         )
         .execute(conn(tx))
         .await

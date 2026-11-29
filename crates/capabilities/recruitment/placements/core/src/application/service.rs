@@ -10,6 +10,7 @@ use crate::domain::{
 use app_authz::{Authorizer, Plan, Principal};
 use app_domain::Clock;
 use app_error::{AppError, AppResult};
+use candidates_api::CandidateDirectory;
 use chrono::NaiveDate;
 use clients_api::ClientDirectory;
 use jobs_api::JobDirectory;
@@ -23,6 +24,7 @@ const PLACED: &str = "placed";
 #[derive(Clone)]
 pub struct PlacementService {
     repo: Arc<dyn PlacementRepository>,
+    candidates: Arc<dyn CandidateDirectory>,
     jobs: Arc<dyn JobDirectory>,
     clients: Arc<dyn ClientDirectory>,
     reports: Arc<dyn RevenueReports>,
@@ -36,6 +38,7 @@ impl PlacementService {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         repo: Arc<dyn PlacementRepository>,
+        candidates: Arc<dyn CandidateDirectory>,
         jobs: Arc<dyn JobDirectory>,
         clients: Arc<dyn ClientDirectory>,
         reports: Arc<dyn RevenueReports>,
@@ -46,6 +49,7 @@ impl PlacementService {
     ) -> Self {
         Self {
             repo,
+            candidates,
             jobs,
             clients,
             reports,
@@ -135,7 +139,7 @@ impl PlacementService {
                     "the placement was modified by someone else",
                 ));
             }
-            return self.repo.listing(current).await;
+            return self.listing(current).await;
         };
         let placement = current.entity;
         let mut tx = self.transactions.begin().await?;
@@ -147,18 +151,34 @@ impl PlacementService {
             .publish(&mut tx, events::pending(&placement, version, event))
             .await?;
         tx.commit().await?;
-        self.repo
-            .listing(super::Versioned {
-                entity: placement,
-                version,
-            })
-            .await
+        self.listing(super::Versioned {
+            entity: placement,
+            version,
+        })
+        .await
     }
 
     pub async fn get(&self, principal: &Principal, id: PlacementId) -> AppResult<PlacementListing> {
         let plan = self.authorize(principal, PlacementAction::View)?;
         let placement = self.load_for(principal, &plan, id).await?;
-        self.repo.listing(placement).await
+        self.listing(placement).await
+    }
+
+    /// With its candidate's, job's and client's names from their modules,
+    /// `None` for one they no longer have.
+    async fn listing(&self, placement: super::Versioned<Placement>) -> AppResult<PlacementListing> {
+        let terms = placement.entity.terms();
+        let (candidate, job, client) = (terms.candidate_id, terms.job_id, terms.client_id);
+        Ok(PlacementListing {
+            candidate_name: self
+                .candidates
+                .names(&[candidate])
+                .await?
+                .remove(&candidate),
+            job_title: self.jobs.titles(&[job]).await?.remove(&job),
+            client_name: self.clients.names(&[client]).await?.remove(&client),
+            placement,
+        })
     }
 
     /// The placement, if `plan` allows it: checked before any domain action, so a
@@ -188,7 +208,18 @@ impl PlacementService {
         let rows = self
             .authorizer
             .rows::<Placement>(principal, PlacementAction::List)?;
-        self.repo.list(&query, &filter, &rows).await
+        let mut listed = self.repo.list(&query, &filter, &rows).await?;
+        let jobs: Vec<Uuid> = listed
+            .items
+            .iter()
+            .map(|l| l.placement.entity.terms().job_id)
+            .collect();
+        let titles = self.jobs.titles(&jobs).await?;
+        for listing in &mut listed.items {
+            let job = listing.placement.entity.terms().job_id;
+            listing.job_title = titles.get(&job).cloned();
+        }
+        Ok(listed)
     }
 
     pub async fn revenue(
