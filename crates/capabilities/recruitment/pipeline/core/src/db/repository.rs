@@ -206,25 +206,6 @@ impl ApplicationRepository for PgApplicationRepository {
         Ok(Listed { items, total })
     }
 
-    async fn names(
-        &self,
-        candidate_id: Uuid,
-        job_id: Uuid,
-    ) -> AppResult<(Option<String>, Option<String>)> {
-        let candidate_name = sqlx::query_scalar!(
-            "SELECT name FROM pipeline.candidate WHERE id = $1",
-            candidate_id
-        )
-        .fetch_optional(&self.pool)
-        .await
-        .map_err(AppError::internal)?;
-        let job_title = sqlx::query_scalar!("SELECT title FROM pipeline.job WHERE id = $1", job_id)
-            .fetch_optional(&self.pool)
-            .await
-            .map_err(AppError::internal)?;
-        Ok((candidate_name, job_title))
-    }
-
     async fn save(
         &self,
         tx: &mut Tx,

@@ -167,24 +167,30 @@ async fn publish_job(pool: &PgPool, id: Uuid, title: &str, version: Version) {
 }
 
 /// Stands in for the candidates module, which these tests don't run: knows the
-/// seeded applications' candidates by the names [`publish_candidate`] gives them.
-struct KnownCandidates;
+/// seeded applications' candidates by the names [`publish_candidate`] gives
+/// them, and as [`Pipeline::candidate_renamed`] renames them.
+struct KnownCandidates(Mutex<HashMap<Uuid, String>>);
+
+impl KnownCandidates {
+    fn seeded() -> Self {
+        Self(Mutex::new(HashMap::from([
+            (seed::CANDIDATE_ID_FIRST, CANDIDATE_NAME_FIRST.to_string()),
+            (seed::CANDIDATE_ID_SECOND, CANDIDATE_NAME_SECOND.to_string()),
+        ])))
+    }
+}
 
 #[async_trait]
 impl CandidateDirectory for KnownCandidates {
     async fn exists(&self, id: Uuid) -> AppResult<bool> {
-        Ok(self.names(&[id]).await?.contains_key(&id))
+        Ok(self.0.lock().unwrap().contains_key(&id))
     }
 
     async fn names(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
-        let known = [
-            (seed::CANDIDATE_ID_FIRST, CANDIDATE_NAME_FIRST),
-            (seed::CANDIDATE_ID_SECOND, CANDIDATE_NAME_SECOND),
-        ];
-        Ok(known
-            .into_iter()
-            .filter(|(id, _)| ids.contains(id))
-            .map(|(id, name)| (id, name.to_string()))
+        let known = self.0.lock().unwrap();
+        Ok(ids
+            .iter()
+            .filter_map(|id| known.get(id).map(|name| (*id, name.clone())))
             .collect())
     }
 }
@@ -219,6 +225,7 @@ pub struct Pipeline {
     ctx: Context,
     worker: Worker,
     seeded_through: i64,
+    candidates: Arc<KnownCandidates>,
     verifier: JwtVerifier,
     /// The token later requests present, if any.
     caller: Mutex<Option<String>>,
@@ -243,10 +250,11 @@ impl Pipeline {
             Authorizer::from_policies(&[policies]).expect("pipeline's policies compile");
         let ctx = Context::new(pool, clock.clone()).with_authorizer(Arc::new(authorizer));
         let verifier = JwtVerifier::new("test-secret");
+        let candidates = Arc::new(KnownCandidates::seeded());
         let api = TestApi::new(PipelineEndpoints, ctx.idempotency(), |app| {
             app.accept(pipeline::provider(
                 &ctx,
-                Arc::new(KnownCandidates),
+                candidates.clone(),
                 Arc::new(KnownJobs),
             ))
             .data(verifier.clone())
@@ -264,6 +272,7 @@ impl Pipeline {
             ctx,
             worker,
             seeded_through,
+            candidates,
             verifier,
             caller: Mutex::new(None),
         };
@@ -325,6 +334,7 @@ impl Pipeline {
 
     /// `candidates` renames `id`, at `version`.
     pub async fn candidate_renamed(&self, id: Uuid, name: &str, version: Version) {
+        self.candidates.0.lock().unwrap().insert(id, name.into());
         publish_candidate(&self.ctx.pool(), id, name, version).await;
     }
 

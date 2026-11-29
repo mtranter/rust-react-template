@@ -121,21 +121,20 @@ impl ApplicationService {
         self.with_names(application).await
     }
 
+    /// With its candidate's name and job's title from their modules, `None`
+    /// for one they no longer have.
     async fn with_names(
         &self,
         application: Versioned<Application>,
     ) -> AppResult<ApplicationListing> {
-        let (candidate_name, job_title) = self
-            .repo
-            .names(
-                application.entity.candidate_id(),
-                application.entity.job_id(),
-            )
-            .await?;
+        let candidate_id = application.entity.candidate_id();
+        let job_id = application.entity.job_id();
+        let mut names = self.candidates.names(&[candidate_id]).await?;
+        let mut titles = self.jobs.titles(&[job_id]).await?;
         Ok(ApplicationListing {
             application,
-            candidate_name,
-            job_title,
+            candidate_name: names.remove(&candidate_id),
+            job_title: titles.remove(&job_id),
         })
     }
 

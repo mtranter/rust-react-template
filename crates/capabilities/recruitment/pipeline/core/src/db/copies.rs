@@ -60,14 +60,11 @@ impl Project<JobTopic> for JobRows {
     async fn put(&self, tx: &mut Tx, event: &TopicEnvelope<JobTopic>) -> AppResult<()> {
         sqlx::query!(
             r#"
-            INSERT INTO pipeline.job (id, client_id, title, status) VALUES ($1, $2, $3, $4)
-            ON CONFLICT (id) DO UPDATE
-            SET client_id = EXCLUDED.client_id, title = EXCLUDED.title, status = EXCLUDED.status
+            INSERT INTO pipeline.job (id, title) VALUES ($1, $2)
+            ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title
             "#,
             event.entity.id,
-            event.entity.client_id,
             event.entity.title,
-            event.entity.status,
         )
         .execute(conn(tx))
         .await

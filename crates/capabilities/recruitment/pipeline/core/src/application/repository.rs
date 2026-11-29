@@ -22,7 +22,8 @@ pub struct ApplicationFilter {
 }
 
 /// An application as the board shows it: with its candidate's name and job's
-/// title from this module's copies, `None` while either is unknown to them.
+/// title, `None` while either is unknown. A list takes them from this module's
+/// copies, which it sorts by; a single application from their modules.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApplicationListing {
     pub application: Versioned<Application>,
@@ -43,12 +44,6 @@ pub trait ApplicationRepository: Send + Sync {
         filter: &ApplicationFilter,
         rows: &Rows,
     ) -> AppResult<Listed<ApplicationListing>>;
-    /// The candidate's name and job's title as the copies know them.
-    async fn names(
-        &self,
-        candidate_id: Uuid,
-        job_id: Uuid,
-    ) -> AppResult<(Option<String>, Option<String>)>;
     /// [`Expected::New`] refuses a second application of one candidate to one
     /// job with a conflict. [`Expected::Version`] updates only if the stored
     /// version matches, else `PreconditionFailed`. Returns the new version.
