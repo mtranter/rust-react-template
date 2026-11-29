@@ -1,19 +1,18 @@
-import type { AuditSort, ClientSort, GrantSort, NoteSort, NoteSummarySort } from "@/api/types.gen";
-import { type ListSearch, validateListSearch } from "@/components/data-table";
 import {
-  type AuditFilter,
-  type GrantFilter,
-  auditChanges,
-  auditSortKeys,
-  grantSortKeys,
-  invitationStatuses,
+  validateAuditSearch,
+  validateGrantsSearch,
+  validateInvitationsSearch,
+  validateSubjectsSearch,
 } from "@/features/access";
+import { validateAssistantSearch } from "@/features/assistant";
 import { validateCandidatesSearch } from "@/features/candidates";
-import { clientSortKeys } from "@/features/clients";
+import { validateClientsSearch } from "@/features/clients";
+import { validateActivitySearch, validateTasksSearch } from "@/features/crm";
 import { validateInterviewsSearch } from "@/features/interviews";
 import { validateJobsSearch } from "@/features/jobs";
-import { noteSummarySortKeys } from "@/features/note-search";
-import { noteSortKeys } from "@/features/notes";
+import { validateNoteSearchSearch } from "@/features/note-search";
+import { validateNotesSearch } from "@/features/notes";
+import { validatePipelineSearch } from "@/features/pipeline";
 import { validatePlacementsSearch } from "@/features/placements";
 import { ThemeLoader } from "@/lib/theming";
 import {
@@ -94,19 +93,13 @@ const notesRoute = createRoute({
 const notesIndexRoute = createRoute({
   getParentRoute: () => notesRoute,
   path: "/",
-  validateSearch: (search: Record<string, unknown>): ListSearch<NoteSort> =>
-    validateListSearch<NoteSort>(search, noteSortKeys),
+  validateSearch: validateNotesSearch,
   component: NotesPage,
 });
 const notesSearchRoute = createRoute({
   getParentRoute: () => notesRoute,
   path: "/search",
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { q?: string } & ListSearch<NoteSummarySort> => ({
-    q: typeof search.q === "string" && search.q ? search.q : undefined,
-    ...validateListSearch<NoteSummarySort>(search, noteSummarySortKeys),
-  }),
+  validateSearch: validateNoteSearchSearch,
   component: SearchPage,
 });
 // Where the notes list and its search were before the suite had apps.
@@ -147,9 +140,7 @@ const accessRoute = createRoute({
 const accessUsersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/access/subjects",
-  validateSearch: (search: Record<string, unknown>): { search?: string } => ({
-    search: typeof search.search === "string" && search.search ? search.search : undefined,
-  }),
+  validateSearch: validateSubjectsSearch,
   component: AccessUsersPage,
 });
 const accessRolesRoute = createRoute({
@@ -160,29 +151,19 @@ const accessRolesRoute = createRoute({
 const accessInvitationsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/access/invitations",
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { status?: (typeof invitationStatuses)[number] } => ({
-    status: invitationStatuses.find((s) => s === search.status),
-  }),
+  validateSearch: validateInvitationsSearch,
   component: AccessInvitationsPage,
 });
 const accessPermissionsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/access/permissions",
-  validateSearch: (search: Record<string, unknown>): GrantFilter & ListSearch<GrantSort> => ({
-    ...grantFilter(search),
-    ...validateListSearch<GrantSort>(search, grantSortKeys),
-  }),
+  validateSearch: validateGrantsSearch,
   component: AccessPermissionsPage,
 });
 const accessAuditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/access/audit",
-  validateSearch: (search: Record<string, unknown>): AuditFilter & ListSearch<AuditSort> => ({
-    ...auditFilter(search),
-    ...validateListSearch<AuditSort>(search, auditSortKeys),
-  }),
+  validateSearch: validateAuditSearch,
   component: AccessAuditPage,
 });
 
@@ -232,12 +213,7 @@ const appVisibilityRoute = createRoute({
 const assistantRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/assistant",
-  validateSearch: (search: Record<string, unknown>): { conversation?: string } => ({
-    conversation:
-      typeof search.conversation === "string" && search.conversation
-        ? search.conversation
-        : undefined,
-  }),
+  validateSearch: validateAssistantSearch,
   component: AssistantPage,
 });
 
@@ -271,8 +247,7 @@ const recruitmentCandidatesRoute = createRoute({
 const recruitmentClientsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/recruitment/clients",
-  validateSearch: (search: Record<string, unknown>): ListSearch<ClientSort> =>
-    validateListSearch<ClientSort>(search, clientSortKeys),
+  validateSearch: validateClientsSearch,
   component: RecruitmentClientsPage,
 });
 const recruitmentJobsRoute = createRoute({
@@ -285,23 +260,13 @@ const recruitmentJobsRoute = createRoute({
 const recruitmentActivityRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/recruitment/activity",
-  validateSearch: (search: Record<string, unknown>): { page?: number } => ({
-    page:
-      Number.isSafeInteger(search.page) && (search.page as number) > 1
-        ? (search.page as number)
-        : undefined,
-  }),
+  validateSearch: validateActivitySearch,
   component: RecruitmentActivityPage,
 });
-const taskShows = ["today", "overdue", "upcoming", "allOpen", "allDone"] as const;
 const recruitmentTasksRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/recruitment/tasks",
-  validateSearch: (search: Record<string, unknown>): { show?: (typeof taskShows)[number] } => ({
-    show: (taskShows as readonly unknown[]).includes(search.show)
-      ? (search.show as (typeof taskShows)[number])
-      : undefined,
-  }),
+  validateSearch: validateTasksSearch,
   component: RecruitmentTasksPage,
 });
 const recruitmentLeadsRoute = createRoute({
@@ -313,9 +278,7 @@ const recruitmentLeadsRoute = createRoute({
 const recruitmentPipelineRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/recruitment/pipeline",
-  validateSearch: (search: Record<string, unknown>): { jobId?: string } => ({
-    jobId: typeof search.jobId === "string" && search.jobId ? search.jobId : undefined,
-  }),
+  validateSearch: validatePipelineSearch,
   component: RecruitmentPipelinePage,
 });
 
@@ -370,25 +333,6 @@ const routeTree = rootRoute.addChildren([
   callbackRoute,
   signedOutRoute,
 ]);
-
-function grantFilter(search: Record<string, unknown>): GrantFilter {
-  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
-  return { role: text(search.role), resource: text(search.resource), action: text(search.action) };
-}
-
-function auditFilter(search: Record<string, unknown>): AuditFilter {
-  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
-  const day = (value: unknown) =>
-    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
-  return {
-    change: auditChanges.find((c) => c === search.change),
-    role: text(search.role),
-    actor: text(search.actor),
-    subject: text(search.subject),
-    since: day(search.since),
-    until: day(search.until),
-  };
-}
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, history });

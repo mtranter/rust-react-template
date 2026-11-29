@@ -9,3 +9,9 @@ export { useMyPermissions, usePermitted } from "./use-my-permissions";
 export { InvitationsTable, invitationStatuses } from "./invitations-table";
 export { InviteUserDialog } from "./invite-user-dialog";
 export { type AuditFilter, AuditLogTable, auditChanges, auditSortKeys } from "./audit-log-table";
+export {
+  validateAuditSearch,
+  validateGrantsSearch,
+  validateInvitationsSearch,
+  validateSubjectsSearch,
+} from "./access-search";

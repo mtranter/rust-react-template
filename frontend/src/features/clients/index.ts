@@ -8,3 +8,4 @@ export {
   ClientSummary,
   useClient,
 } from "./client-record";
+export { validateClientsSearch } from "./clients-search";

@@ -18,7 +18,7 @@ export function validateListSearch<TSort extends string>(
   const isSort =
     typeof sort === "string" && (sortable as readonly string[]).includes(sort.replace(/^-/, ""));
   return {
-    page: Number.isSafeInteger(page) && (page as number) > 1 ? (page as number) : undefined,
+    page: searchPage(page),
     sort: isSort ? (sort as TSort) : undefined,
   };
 }
@@ -32,4 +32,29 @@ export function listSearch<TSort extends string>({
   sort,
 }: ListPosition<TSort>): ListSearch<TSort> {
   return { page: page > 1 ? page : undefined, sort };
+}
+
+/** A search value that is a non-blank string, else `undefined`. */
+export function searchText(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value : undefined;
+}
+
+/** A search value that is one of `options` (an array, or a record's keys), else `undefined`. */
+export function searchOneOf<T extends string>(
+  value: unknown,
+  options: readonly T[] | Record<T, unknown>,
+): T | undefined {
+  if (typeof value !== "string") return undefined;
+  const known = Array.isArray(options) ? options.includes(value) : Object.hasOwn(options, value);
+  return known ? (value as T) : undefined;
+}
+
+/** A search value that is a page past the first, else `undefined` (page 1 is left out). */
+export function searchPage(value: unknown): number | undefined {
+  return Number.isSafeInteger(value) && (value as number) > 1 ? (value as number) : undefined;
+}
+
+/** A search value that is a `YYYY-MM-DD` day, else `undefined`. */
+export function searchDay(value: unknown): string | undefined {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
 }
