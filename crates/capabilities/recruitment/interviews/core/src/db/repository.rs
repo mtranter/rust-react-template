@@ -1,6 +1,6 @@
 use crate::application::{
-    ApplicationRef, Expected, InterviewFilter, InterviewListing, InterviewRepository,
-    InterviewSortKey, ListQuery, Listed, Tx, Version, Versioned,
+    Expected, InterviewFilter, InterviewListing, InterviewRepository, InterviewSortKey, ListQuery,
+    Listed, Tx, Version, Versioned,
 };
 use crate::db::copies::{COPY_APPLICATIONS, COPY_CANDIDATES, COPY_JOBS};
 use crate::domain::{
@@ -228,38 +228,6 @@ impl InterviewRepository for PgInterviewRepository {
             })
             .collect::<AppResult<_>>()?;
         Ok(Listed { items, total })
-    }
-
-    async fn application(&self, id: Uuid) -> AppResult<Option<ApplicationRef>> {
-        let copies = self.copies.serving().await?;
-        #[derive(sqlx::FromRow)]
-        struct Row {
-            candidate_id: Uuid,
-            job_id: Uuid,
-            stage: String,
-            candidate_name: Option<String>,
-            job_title: Option<String>,
-        }
-        let mut sql = QueryBuilder::new(format!(
-            "SELECT a.candidate_id, a.job_id, a.stage, c.name AS candidate_name, \
-             j.title AS job_title FROM {} a \
-             LEFT JOIN {} c ON c.id = a.candidate_id \
-             LEFT JOIN {} j ON j.id = a.job_id WHERE a.id = ",
-            copies.applications, copies.candidates, copies.jobs
-        ));
-        sql.push_bind(id);
-        let row: Option<Row> = sql
-            .build_query_as()
-            .fetch_optional(&self.pool)
-            .await
-            .map_err(AppError::internal)?;
-        Ok(row.map(|r| ApplicationRef {
-            candidate_id: r.candidate_id,
-            job_id: r.job_id,
-            stage: r.stage,
-            candidate_name: r.candidate_name,
-            job_title: r.job_title,
-        }))
     }
 
     async fn save(

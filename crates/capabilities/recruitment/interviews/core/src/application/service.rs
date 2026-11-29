@@ -10,6 +10,8 @@ use crate::domain::{
 use app_authz::{Authorizer, Plan, Principal};
 use app_domain::Clock;
 use app_error::{AppError, AppResult};
+use candidates_api::CandidateDirectory;
+use jobs_api::JobDirectory;
 use pipeline_api::ApplicationDirectory;
 use std::sync::Arc;
 
@@ -20,6 +22,8 @@ const FINAL_STAGES: &[&str] = &["placed", "rejected"];
 pub struct InterviewService {
     repo: Arc<dyn InterviewRepository>,
     applications: Arc<dyn ApplicationDirectory>,
+    candidates: Arc<dyn CandidateDirectory>,
+    jobs: Arc<dyn JobDirectory>,
     publisher: Arc<dyn EventPublisher>,
     transactions: Arc<dyn Transactions>,
     clock: Arc<dyn Clock>,
@@ -27,9 +31,12 @@ pub struct InterviewService {
 }
 
 impl InterviewService {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         repo: Arc<dyn InterviewRepository>,
         applications: Arc<dyn ApplicationDirectory>,
+        candidates: Arc<dyn CandidateDirectory>,
+        jobs: Arc<dyn JobDirectory>,
         publisher: Arc<dyn EventPublisher>,
         transactions: Arc<dyn Transactions>,
         clock: Arc<dyn Clock>,
@@ -38,6 +45,8 @@ impl InterviewService {
         Self {
             repo,
             applications,
+            candidates,
+            jobs,
             publisher,
             transactions,
             clock,
@@ -153,32 +162,32 @@ impl InterviewService {
         self.listing(interview).await
     }
 
-    /// With its candidate and job as the copies know them, if they do yet.
+    /// With its application's candidate and job, and their names, from their
+    /// modules; each `None` for one they no longer have.
     async fn listing(&self, interview: Versioned<Interview>) -> AppResult<InterviewListing> {
-        let application = match self
-            .repo
+        let Some(a) = self
+            .applications
             .application(interview.entity.application_id())
-            .await
-        {
-            Ok(found) => found,
-            Err(AppError::Unavailable(_)) => None,
-            Err(other) => return Err(other),
-        };
-        Ok(match application {
-            Some(a) => InterviewListing {
-                interview,
-                candidate_id: Some(a.candidate_id),
-                job_id: Some(a.job_id),
-                candidate_name: a.candidate_name,
-                job_title: a.job_title,
-            },
-            None => InterviewListing {
+            .await?
+        else {
+            return Ok(InterviewListing {
                 interview,
                 candidate_id: None,
                 job_id: None,
                 candidate_name: None,
                 job_title: None,
-            },
+            });
+        };
+        Ok(InterviewListing {
+            interview,
+            candidate_id: Some(a.candidate_id),
+            job_id: Some(a.job_id),
+            candidate_name: self
+                .candidates
+                .names(&[a.candidate_id])
+                .await?
+                .remove(&a.candidate_id),
+            job_title: self.jobs.titles(&[a.job_id]).await?.remove(&a.job_id),
         })
     }
 

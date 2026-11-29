@@ -12,8 +12,10 @@ use app_test_db::Template;
 use app_web::testing::{Call, Page, Refused, TestApi};
 use app_web::{Accept, JwtVerifier, json_newtype};
 use async_trait::async_trait;
+use candidates_api::CandidateDirectory;
 use candidates_api::events::v1 as candidates;
 use interviews::{Interview, InterviewsEndpoints, seed};
+use jobs_api::JobDirectory;
 use jobs_api::events::v1 as jobs;
 use pipeline_api::events::v1 as pipeline;
 use pipeline_api::{ApplicationDirectory, ApplicationRef};
@@ -253,6 +255,43 @@ impl ApplicationDirectory for KnownApplications {
     }
 }
 
+/// Stands in for the candidates and jobs modules: knows the names
+/// [`publish_providers`] gives the seeded applications' candidates and job.
+struct KnownNames;
+
+#[async_trait]
+impl CandidateDirectory for KnownNames {
+    async fn exists(&self, id: Uuid) -> AppResult<bool> {
+        Ok(self.names(&[id]).await?.contains_key(&id))
+    }
+
+    async fn names(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
+        Ok([
+            (CANDIDATE_FIRST, CANDIDATE_NAME_FIRST),
+            (CANDIDATE_SECOND, CANDIDATE_NAME_SECOND),
+        ]
+        .into_iter()
+        .filter(|(id, _)| ids.contains(id))
+        .map(|(id, name)| (id, name.to_string()))
+        .collect())
+    }
+}
+
+#[async_trait]
+impl JobDirectory for KnownNames {
+    async fn client_of(&self, id: Uuid) -> AppResult<Option<Uuid>> {
+        Ok((id == JOB).then(|| Uuid::from_u128(0xC11E)))
+    }
+
+    async fn titles(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
+        Ok(ids
+            .iter()
+            .filter(|id| **id == JOB)
+            .map(|id| (*id, JOB_TITLE.to_string()))
+            .collect())
+    }
+}
+
 /// The role every signed-in user has (ADR 0040), which interviews' default grants name.
 pub const USER: &str = "user";
 
@@ -280,9 +319,16 @@ impl Interviews {
         let verifier = JwtVerifier::new("test-secret");
         let applications = Arc::new(KnownApplications::seeded());
         let api = TestApi::new(InterviewsEndpoints, ctx.idempotency(), |app| {
-            app.accept(interviews::provider(&ctx, applications.clone()))
-                .data(verifier.clone())
-                .data(ctx.authorizer())
+            app.accept(interviews::provider(
+                &ctx,
+                interviews::Providers {
+                    applications: applications.clone(),
+                    candidates: Arc::new(KnownNames),
+                    jobs: Arc::new(KnownNames),
+                },
+            ))
+            .data(verifier.clone())
+            .data(ctx.authorizer())
         });
         // Registered after the seeds, so the copies start from the backfill.
         let handlers = interviews::handlers(&ctx);

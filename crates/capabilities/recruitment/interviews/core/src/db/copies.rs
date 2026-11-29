@@ -32,15 +32,14 @@ impl Project<ApplicationTopic> for ApplicationRows {
         let a = &event.entity;
         sqlx::query!(
             r#"
-            INSERT INTO interviews.application (id, candidate_id, job_id, stage)
-            VALUES ($1, $2, $3, $4)
+            INSERT INTO interviews.application (id, candidate_id, job_id)
+            VALUES ($1, $2, $3)
             ON CONFLICT (id) DO UPDATE SET candidate_id = EXCLUDED.candidate_id,
-                job_id = EXCLUDED.job_id, stage = EXCLUDED.stage
+                job_id = EXCLUDED.job_id
             "#,
             a.id,
             a.candidate_id,
             a.job_id,
-            a.stage,
         )
         .execute(conn(tx))
         .await

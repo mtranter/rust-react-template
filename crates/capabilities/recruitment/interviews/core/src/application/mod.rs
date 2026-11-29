@@ -8,7 +8,5 @@ pub use app_persistence::{
 };
 #[cfg(feature = "seed")]
 pub(crate) use events::pending;
-pub use repository::{
-    ApplicationRef, InterviewFilter, InterviewListing, InterviewRepository, InterviewSortKey,
-};
+pub use repository::{InterviewFilter, InterviewListing, InterviewRepository, InterviewSortKey};
 pub use service::InterviewService;

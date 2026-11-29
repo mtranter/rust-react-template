@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO interviews.application (id, candidate_id, job_id)\n            VALUES ($1, $2, $3)\n            ON CONFLICT (id) DO UPDATE SET candidate_id = EXCLUDED.candidate_id,\n                job_id = EXCLUDED.job_id\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3342d2ee00016497d031f54937bdf5b23759ee021af7dcce824b35341a5f67e7"
+}

@@ -13,8 +13,10 @@ use app_db::Projecting;
 use app_module::{Context, Module};
 use app_persistence::Handlers;
 use app_web::Provide;
+use candidates_api::CandidateDirectory;
 use candidates_api::events::v1::CandidateTopic;
 use interviews_api::events::v1::InterviewTopic;
+use jobs_api::JobDirectory;
 use jobs_api::events::v1::JobTopic;
 use pipeline_api::ApplicationDirectory;
 use pipeline_api::events::v1::ApplicationTopic;
@@ -22,10 +24,20 @@ use std::sync::Arc;
 
 pub struct InterviewsProvider(InterviewService);
 
-fn service(ctx: &Context, applications: Arc<dyn ApplicationDirectory>) -> InterviewService {
+/// What interviews' use cases decide and show by: the pipeline, candidates and
+/// jobs modules' directories.
+pub struct Providers {
+    pub applications: Arc<dyn ApplicationDirectory>,
+    pub candidates: Arc<dyn CandidateDirectory>,
+    pub jobs: Arc<dyn JobDirectory>,
+}
+
+fn service(ctx: &Context, providers: Providers) -> InterviewService {
     InterviewService::new(
         Arc::new(PgInterviewRepository::new(ctx.pool())),
-        applications,
+        providers.applications,
+        providers.candidates,
+        providers.jobs,
         ctx.publisher(),
         ctx.transactions(),
         ctx.clock(),
@@ -33,8 +45,8 @@ fn service(ctx: &Context, applications: Arc<dyn ApplicationDirectory>) -> Interv
     )
 }
 
-pub fn provider(ctx: &Context, applications: Arc<dyn ApplicationDirectory>) -> InterviewsProvider {
-    InterviewsProvider(service(ctx, applications))
+pub fn provider(ctx: &Context, providers: Providers) -> InterviewsProvider {
+    InterviewsProvider(service(ctx, providers))
 }
 
 /// The interviews module's `interview` resource, and what `user` and `admin` are
@@ -57,7 +69,8 @@ impl Provide for InterviewsProvider {
 }
 
 /// What the worker runs for interviews: the copies of pipeline's applications,
-/// candidates' names and jobs' titles, each from the earliest its topic holds.
+/// candidates' names and jobs' titles that lists filter and sort by, each from
+/// the earliest its topic holds.
 pub fn handlers(_ctx: &Context) -> Handlers {
     Handlers::new()
         .project::<ApplicationTopic>(COPY_APPLICATIONS, ApplicationRows)
@@ -65,15 +78,26 @@ pub fn handlers(_ctx: &Context) -> Handlers {
         .project::<JobTopic>(COPY_JOBS, JobRows)
 }
 
-/// `applications` is the pipeline module's `directory`, passed in by the server
-/// (ADR 0008).
-pub fn module(applications: fn(&Context) -> Arc<dyn ApplicationDirectory>) -> Module {
-    let module = Module::new(move |ctx: &Context| provider(ctx, applications(ctx)))
-        .with_policies(policies)
-        .performing(OPERATIONS)
-        .publishes::<InterviewTopic>()
-        .with_handlers(handlers)
-        .with_migrations(migrations());
+/// `applications`, `candidates` and `jobs` are the pipeline, candidates and jobs
+/// modules' `directory`, passed in by the server (ADR 0008).
+pub fn module(
+    applications: fn(&Context) -> Arc<dyn ApplicationDirectory>,
+    candidates: fn(&Context) -> Arc<dyn CandidateDirectory>,
+    jobs: fn(&Context) -> Arc<dyn JobDirectory>,
+) -> Module {
+    let module = Module::new(move |ctx: &Context| {
+        let providers = Providers {
+            applications: applications(ctx),
+            candidates: candidates(ctx),
+            jobs: jobs(ctx),
+        };
+        provider(ctx, providers)
+    })
+    .with_policies(policies)
+    .performing(OPERATIONS)
+    .publishes::<InterviewTopic>()
+    .with_handlers(handlers)
+    .with_migrations(migrations());
     #[cfg(feature = "seed")]
     let module = module.with_seed(|ctx| async move { crate::seed::standard(&ctx.pool()).await });
     module

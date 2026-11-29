@@ -7,7 +7,7 @@ pub mod seed;
 mod web;
 
 pub use db::{InterviewColumns, MIGRATOR, SCHEMA, migrations};
-pub use di::{InterviewsProvider, handlers, module, policies, provider};
+pub use di::{InterviewsProvider, Providers, handlers, module, policies, provider};
 pub use domain::{
     Interview, InterviewError, InterviewId, InterviewKind, InterviewOutcome, InterviewStatus, Slot,
 };

@@ -27,16 +27,6 @@ pub struct InterviewFilter {
     pub to: Option<DateTime<Utc>>,
 }
 
-/// An application as the copy of pipeline's knows it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ApplicationRef {
-    pub candidate_id: Uuid,
-    pub job_id: Uuid,
-    pub stage: String,
-    pub candidate_name: Option<String>,
-    pub job_title: Option<String>,
-}
-
 /// An interview as a list shows it: with its application's candidate and job,
 /// each `None` while the copies don't know it yet.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,8 +50,6 @@ pub trait InterviewRepository: Send + Sync {
         filter: &InterviewFilter,
         rows: &Rows,
     ) -> AppResult<Listed<InterviewListing>>;
-    /// `unavailable` until the copies have caught up.
-    async fn application(&self, id: Uuid) -> AppResult<Option<ApplicationRef>>;
     /// [`Expected::Version`] updates only if the stored version matches, else
     /// `PreconditionFailed`. Returns the new version.
     async fn save(
