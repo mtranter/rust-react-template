@@ -5,6 +5,7 @@ import {
   putPipelineApplicationsByIdStageMutation,
 } from "@/api/@tanstack/react-query.gen";
 import type { ApplicationResponse, StageDto } from "@/api/types.gen";
+import { Kanban } from "@/components/kanban";
 import { EmptySection } from "@/components/record-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,6 @@ export function JobPicker({
 /** Applications as a board, a column per stage, for one job or every job. */
 export function PipelineBoard({ jobId }: { jobId?: string }) {
   const { move, dialog } = useStageMove();
-  const [dragging, setDragging] = useState<ApplicationResponse>();
   const applications = useQuery(
     getPipelineApplicationsOptions({ query: { limit: 100, jobId, sort: ["-stageChangedAt"] } }),
   );
@@ -74,85 +74,19 @@ export function PipelineBoard({ jobId }: { jobId?: string }) {
       </p>
     );
   if (applications.isPending) return <p className="text-muted-foreground">Loading…</p>;
-  const items = applications.data.items;
   return (
-    <div className="grid auto-cols-[minmax(10.5rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
-      {stages.map((stage) => (
-        <StageColumn
-          key={stage}
-          stage={stage}
-          items={items.filter((a) => a.stage === stage)}
-          showJob={!jobId}
-          dragging={dragging}
-          onDragChange={setDragging}
-          onDrop={(id) => {
-            const application = items.find((a) => a.id === id);
-            if (application) move(application, stage);
-          }}
-        />
-      ))}
+    <>
+      <Kanban
+        columns={stages.map((stage) => ({ id: stage, label: stageLabels[stage] }))}
+        items={applications.data.items}
+        columnOf={(a) => a.stage}
+        itemKey={(a) => a.id}
+        canDrag={(a) => a.stage !== "placed"}
+        onMove={move}
+        renderItem={(application) => <ApplicationCard application={application} showJob={!jobId} />}
+      />
       {dialog}
-    </div>
-  );
-}
-
-const dragType = "application/x-pipeline-application";
-
-function StageColumn({
-  stage,
-  items,
-  showJob,
-  dragging,
-  onDragChange,
-  onDrop,
-}: {
-  stage: StageDto;
-  items: ApplicationResponse[];
-  showJob: boolean;
-  dragging?: ApplicationResponse;
-  onDragChange: (application: ApplicationResponse | undefined) => void;
-  onDrop: (applicationId: string) => void;
-}) {
-  const [over, setOver] = useState(false);
-  const accepts = dragging != null && dragging.stage !== stage;
-  return (
-    <section
-      aria-label={stageLabels[stage]}
-      className={cn(
-        "space-y-2 rounded-lg bg-muted/50 p-2 transition-colors",
-        accepts && "outline-2 outline-dashed outline-border",
-        accepts && over && "bg-primary/10 outline-primary",
-      )}
-      onDragOver={(e) => {
-        if (!accepts || !e.dataTransfer.types.includes(dragType)) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-        setOver(true);
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        setOver(false);
-        onDragChange(undefined);
-        const id = e.dataTransfer.getData(dragType);
-        if (id) onDrop(id);
-      }}
-    >
-      <h2 className="flex items-baseline justify-between px-1 text-sm font-medium">
-        {stageLabels[stage]} <span className="text-muted-foreground">{items.length}</span>
-      </h2>
-      {items.map((application) => (
-        <ApplicationCard
-          key={application.id}
-          application={application}
-          showJob={showJob}
-          dragged={dragging?.id === application.id}
-          onDragChange={onDragChange}
-        />
-      ))}
-    </section>
+    </>
   );
 }
 
@@ -212,28 +146,13 @@ function sinceText(iso: string): string {
 function ApplicationCard({
   application,
   showJob,
-  dragged,
-  onDragChange,
 }: {
   application: ApplicationResponse;
   showJob: boolean;
-  dragged: boolean;
-  onDragChange: (application: ApplicationResponse | undefined) => void;
 }) {
   const candidate = application.candidateName ?? "Unknown candidate";
-  const draggable = application.stage !== "placed";
   return (
-    <Card
-      size="sm"
-      draggable={draggable}
-      className={cn(draggable && "cursor-grab active:cursor-grabbing", dragged && "opacity-50")}
-      onDragStart={(e) => {
-        e.dataTransfer.setData(dragType, application.id);
-        e.dataTransfer.effectAllowed = "move";
-        onDragChange(application);
-      }}
-      onDragEnd={() => onDragChange(undefined)}
-    >
+    <Card size="sm">
       <CardHeader>
         <CardTitle>
           <Link

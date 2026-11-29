@@ -91,16 +91,7 @@ test("dragging a card onto another column moves the application there", async ()
 
   const card = (await screen.findByText("Candidate 1")).closest("[draggable]");
   if (!card) throw new Error("card is not draggable");
-  const data = new Map<string, string>();
-  const dataTransfer = {
-    get types() {
-      return [...data.keys()];
-    },
-    setData: (type: string, value: string) => data.set(type, value),
-    getData: (type: string) => data.get(type) ?? "",
-    effectAllowed: "",
-    dropEffect: "",
-  };
+  const dataTransfer = { setData: () => {}, effectAllowed: "", dropEffect: "" };
   const screened = screen.getByRole("region", { name: "Screened" });
   fireEvent.dragStart(card, { dataTransfer });
   fireEvent.dragOver(screened, { dataTransfer });
