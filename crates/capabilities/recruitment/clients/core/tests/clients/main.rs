@@ -7,6 +7,7 @@ mod behaviours {
     mod access;
     mod contacts;
     mod creating;
+    mod directory;
     mod lifecycle;
     mod listing;
     mod reading;

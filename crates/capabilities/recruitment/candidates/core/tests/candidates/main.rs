@@ -5,6 +5,7 @@ mod driver;
 
 mod behaviours {
     mod access;
+    mod directory;
     mod listing;
     mod reading;
     mod registering;

@@ -6,6 +6,7 @@ mod driver;
 mod behaviours {
     mod access;
     mod client_names;
+    mod directory;
     mod listing;
     mod opening;
     mod reading;

@@ -280,3 +280,8 @@ pub const TEMPLATE: Template = Template::new("candidates", |pool| {
         .expect("relay the seeds' events");
     })
 });
+
+/// Tested directly: the directory has no HTTP entry point.
+pub async fn seeded_directory(pool: PgPool) -> Arc<dyn candidates_api::CandidateDirectory> {
+    candidates::directory(&Context::new(pool, Arc::new(app_domain::SystemClock)))
+}
