@@ -1,4 +1,4 @@
-use super::{CrmService, Tx};
+use super::{TaskService, Tx};
 use crate::domain::TaskId;
 use app_authz::Principal;
 use app_error::AppResult;
@@ -36,7 +36,7 @@ impl TaskFallsDue {
 }
 
 #[async_trait]
-impl Run<TaskFallsDue> for CrmService {
+impl Run<TaskFallsDue> for TaskService {
     async fn run(&self, tx: &mut Tx, job: TaskFallsDue) -> AppResult<()> {
         self.announce_due(&Principal::System, tx, TaskId::from_uuid(job.task_id))
             .await

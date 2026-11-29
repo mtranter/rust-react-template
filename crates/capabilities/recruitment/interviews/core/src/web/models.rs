@@ -39,13 +39,13 @@ dto!(InterviewKindDto <-> InterviewKind { Phone, Video, Onsite, Technical, Final
 dto!(InterviewStatusDto <-> InterviewStatus { Scheduled, Completed, Cancelled });
 dto!(InterviewOutcomeDto <-> InterviewOutcome { Passed, Rejected, OnHold });
 
-pub fn parse_time(field: &str, raw: &str) -> ApiResult<DateTime<Utc>> {
+pub(super) fn parse_time(field: &str, raw: &str) -> ApiResult<DateTime<Utc>> {
     DateTime::parse_from_rfc3339(raw)
         .map(|t| t.with_timezone(&Utc))
         .map_err(|_| AppError::invalid_field(field, "expected an RFC 3339 timestamp").into())
 }
 
-pub fn parse_uuid(field: &str, raw: &str) -> ApiResult<uuid::Uuid> {
+pub(super) fn parse_uuid(field: &str, raw: &str) -> ApiResult<uuid::Uuid> {
     raw.parse()
         .map_err(|_| AppError::invalid_field(field, format!("invalid {field}")).into())
 }

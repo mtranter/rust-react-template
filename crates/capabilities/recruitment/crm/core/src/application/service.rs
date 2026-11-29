@@ -7,45 +7,99 @@ use app_domain::Clock;
 use app_error::{AppError, AppResult};
 use std::sync::Arc;
 
-/// One service for crm's three roots, each use case in the file of its root.
+/// What every crm use case needs whichever root it saves.
 #[derive(Clone)]
-pub struct CrmService {
+pub struct Shared {
+    pub publisher: Arc<dyn EventPublisher>,
+    pub transactions: Arc<dyn Transactions>,
+    pub clock: Arc<dyn Clock>,
+    pub authorizer: Arc<Authorizer>,
+}
+
+/// The activity root's use cases, and finding a subject to log against.
+#[derive(Clone)]
+pub struct ActivityService {
     pub(super) activities: Arc<dyn ActivityRepository>,
-    pub(super) tasks: Arc<dyn TaskRepository>,
-    pub(super) leads: Arc<dyn LeadRepository>,
     pub(super) subjects: Arc<dyn Subjects>,
     pub(super) publisher: Arc<dyn EventPublisher>,
-    pub(super) deferred: Arc<dyn DeferredJobs>,
     pub(super) transactions: Arc<dyn Transactions>,
     pub(super) clock: Arc<dyn Clock>,
     pub(super) authorizer: Arc<Authorizer>,
 }
 
-impl CrmService {
-    #[allow(clippy::too_many_arguments)]
+impl ActivityService {
     pub fn new(
         activities: Arc<dyn ActivityRepository>,
-        tasks: Arc<dyn TaskRepository>,
-        leads: Arc<dyn LeadRepository>,
         subjects: Arc<dyn Subjects>,
-        publisher: Arc<dyn EventPublisher>,
-        deferred: Arc<dyn DeferredJobs>,
-        transactions: Arc<dyn Transactions>,
-        clock: Arc<dyn Clock>,
-        authorizer: Arc<Authorizer>,
+        shared: Shared,
     ) -> Self {
         Self {
             activities,
-            tasks,
-            leads,
             subjects,
-            publisher,
-            deferred,
-            transactions,
-            clock,
-            authorizer,
+            publisher: shared.publisher,
+            transactions: shared.transactions,
+            clock: shared.clock,
+            authorizer: shared.authorizer,
         }
     }
+}
+
+/// The task root's use cases, including announcing one due.
+#[derive(Clone)]
+pub struct TaskService {
+    pub(super) tasks: Arc<dyn TaskRepository>,
+    pub(super) deferred: Arc<dyn DeferredJobs>,
+    pub(super) publisher: Arc<dyn EventPublisher>,
+    pub(super) transactions: Arc<dyn Transactions>,
+    pub(super) clock: Arc<dyn Clock>,
+    pub(super) authorizer: Arc<Authorizer>,
+}
+
+impl TaskService {
+    pub fn new(
+        tasks: Arc<dyn TaskRepository>,
+        deferred: Arc<dyn DeferredJobs>,
+        shared: Shared,
+    ) -> Self {
+        Self {
+            tasks,
+            deferred,
+            publisher: shared.publisher,
+            transactions: shared.transactions,
+            clock: shared.clock,
+            authorizer: shared.authorizer,
+        }
+    }
+}
+
+/// The lead root's use cases.
+#[derive(Clone)]
+pub struct LeadService {
+    pub(super) leads: Arc<dyn LeadRepository>,
+    pub(super) publisher: Arc<dyn EventPublisher>,
+    pub(super) transactions: Arc<dyn Transactions>,
+    pub(super) clock: Arc<dyn Clock>,
+    pub(super) authorizer: Arc<Authorizer>,
+}
+
+impl LeadService {
+    pub fn new(leads: Arc<dyn LeadRepository>, shared: Shared) -> Self {
+        Self {
+            leads,
+            publisher: shared.publisher,
+            transactions: shared.transactions,
+            clock: shared.clock,
+            authorizer: shared.authorizer,
+        }
+    }
+}
+
+/// crm's three services, handed to its endpoints as one `Data`.
+#[derive(Clone)]
+pub struct CrmServices {
+    pub activities: ActivityService,
+    pub tasks: TaskService,
+    pub leads: LeadService,
 }
 
 /// The signed-in recruiter's subject, which records name as who logged or

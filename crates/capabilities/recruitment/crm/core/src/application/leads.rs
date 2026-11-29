@@ -1,7 +1,5 @@
-use super::service::subject_of;
-use super::{
-    CrmService, Expected, LeadFilter, LeadSortKey, ListQuery, Listed, Version, Versioned, events,
-};
+use super::service::{LeadService, subject_of};
+use super::{Expected, LeadFilter, LeadSortKey, ListQuery, Listed, Version, Versioned, events};
 use crate::domain::{CrmError, Lead, LeadAction, LeadDetails, LeadEvent, LeadId, LeadStage};
 use app_authz::{Plan, Principal};
 use app_error::{AppError, AppResult};
@@ -34,7 +32,7 @@ impl LeadInput {
     }
 }
 
-impl CrmService {
+impl LeadService {
     pub async fn open_lead(
         &self,
         principal: &Principal,

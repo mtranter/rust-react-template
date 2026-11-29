@@ -1,13 +1,17 @@
-use super::service::subject_of;
+use super::service::{ActivityService, subject_of};
 use super::{
-    ActivityFilter, ActivitySortKey, ActivityView, CrmService, Expected, ListQuery, Listed,
-    PageRequest, SubjectMatch, Version, events,
+    ActivityFilter, ActivitySortKey, ActivityView, Expected, ListQuery, Listed, PageRequest,
+    SubjectMatch, Version, events,
 };
 use crate::domain::{Activity, ActivityAction, ActivityDetails, ActivityId, Subject, SubjectKind};
 use app_authz::{Plan, Principal};
 use app_error::{AppError, AppResult};
 
-impl CrmService {
+impl ActivityService {
+    pub fn now(&self) -> chrono::DateTime<chrono::Utc> {
+        self.clock.now()
+    }
+
     pub async fn log_activity(
         &self,
         principal: &Principal,

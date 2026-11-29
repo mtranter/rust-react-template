@@ -1,7 +1,7 @@
-use super::service::subject_of;
+use super::service::{TaskService, subject_of};
 use super::{
-    CrmService, Expected, ListQuery, Listed, TaskFallsDue, TaskFilter, TaskSortKey, TaskView, Tx,
-    Version, Versioned, events,
+    Expected, ListQuery, Listed, TaskFallsDue, TaskFilter, TaskSortKey, TaskView, Tx, Version,
+    Versioned, events,
 };
 use crate::domain::{Task, TaskAction, TaskDetails, TaskEvent, TaskId};
 use app_authz::{Plan, Principal};
@@ -32,7 +32,7 @@ impl TaskInput {
     }
 }
 
-impl CrmService {
+impl TaskService {
     pub async fn create_task(
         &self,
         principal: &Principal,
@@ -203,11 +203,5 @@ impl CrmService {
             .view(id)
             .await?
             .ok_or_else(|| AppError::not_found("task"))
-    }
-}
-
-impl CrmService {
-    pub fn now(&self) -> chrono::DateTime<chrono::Utc> {
-        self.clock.now()
     }
 }

@@ -1,7 +1,9 @@
 // The composition root is where the pool meets the repository (ADR 0007).
 #![allow(clippy::disallowed_types)]
 
-use crate::application::{CrmService, TaskFallsDue};
+use crate::application::{
+    ActivityService, CrmServices, LeadService, Shared, TaskFallsDue, TaskService,
+};
 use crate::db::{
     COPY_CANDIDATES, COPY_CLIENTS, CandidateRows, ClientRows, PgActivityRepository,
     PgLeadRepository, PgSubjects, PgTaskRepository, migrations,
@@ -18,24 +20,39 @@ use clients_api::events::v1::ClientTopic;
 use crm_api::events::v1::{ActivityTopic, LeadTopic, TaskTopic};
 use std::sync::Arc;
 
-pub struct CrmProvider(CrmService);
+pub struct CrmProvider(CrmServices);
 
-fn service(ctx: &Context) -> CrmService {
-    CrmService::new(
-        Arc::new(PgActivityRepository::new(ctx.pool())),
+fn shared(ctx: &Context) -> Shared {
+    Shared {
+        publisher: ctx.publisher(),
+        transactions: ctx.transactions(),
+        clock: ctx.clock(),
+        authorizer: ctx.authorizer(),
+    }
+}
+
+fn tasks(ctx: &Context) -> TaskService {
+    TaskService::new(
         Arc::new(PgTaskRepository::new(ctx.pool())),
-        Arc::new(PgLeadRepository::new(ctx.pool())),
-        Arc::new(PgSubjects::new(ctx.pool())),
-        ctx.publisher(),
         ctx.deferred_jobs(),
-        ctx.transactions(),
-        ctx.clock(),
-        ctx.authorizer(),
+        shared(ctx),
     )
 }
 
+fn services(ctx: &Context) -> CrmServices {
+    CrmServices {
+        activities: ActivityService::new(
+            Arc::new(PgActivityRepository::new(ctx.pool())),
+            Arc::new(PgSubjects::new(ctx.pool())),
+            shared(ctx),
+        ),
+        tasks: tasks(ctx),
+        leads: LeadService::new(Arc::new(PgLeadRepository::new(ctx.pool())), shared(ctx)),
+    }
+}
+
 pub fn provider(ctx: &Context) -> CrmProvider {
-    CrmProvider(service(ctx))
+    CrmProvider(services(ctx))
 }
 
 /// crm's `activity`, `task` and `lead` resources, and what `user` and `admin`
@@ -51,9 +68,9 @@ pub fn policies() -> PoliciesBuilder {
 }
 
 impl Provide for CrmProvider {
-    type Data = CrmService;
+    type Data = CrmServices;
 
-    fn build(self) -> CrmService {
+    fn build(self) -> CrmServices {
         self.0
     }
 }
@@ -64,7 +81,7 @@ pub fn handlers(ctx: &Context) -> Handlers {
     Handlers::new()
         .project::<CandidateTopic>(COPY_CANDIDATES, CandidateRows)
         .project::<ClientTopic>(COPY_CLIENTS, ClientRows)
-        .runs::<TaskFallsDue>(service(ctx))
+        .runs::<TaskFallsDue>(tasks(ctx))
 }
 
 pub fn module() -> Module {

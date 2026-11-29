@@ -22,5 +22,5 @@ pub use repository::{
     ActivityFilter, ActivityRepository, ActivitySortKey, ActivityView, DueWindow, LeadFilter,
     LeadRepository, LeadSortKey, TaskFilter, TaskRepository, TaskSortKey, TaskView,
 };
-pub use service::CrmService;
+pub use service::{ActivityService, CrmServices, LeadService, Shared, TaskService};
 pub use subjects::{SubjectMatch, Subjects};
