@@ -71,7 +71,7 @@ async fn moving_to_any_other_stage_places_nothing(pool: PgPool) {
 }
 
 #[app_test_db::test(crate::driver::TEMPLATE)]
-async fn an_application_for_a_job_not_yet_known_is_not_placed_yet(pool: PgPool) {
+async fn an_application_for_an_unknown_job_is_not_placed(pool: PgPool) {
     let placements = Placements::seeded(pool).await;
 
     placements

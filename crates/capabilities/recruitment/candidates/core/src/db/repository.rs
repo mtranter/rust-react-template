@@ -8,6 +8,7 @@ use app_db::{Clause, Column, Columns, conn, push_list_clauses, push_scope};
 use app_error::{AppError, AppResult};
 use chrono::{DateTime, Utc};
 use sqlx::{PgPool, Postgres, QueryBuilder};
+use std::collections::HashMap;
 use std::str::FromStr;
 use uuid::Uuid;
 
@@ -149,6 +150,17 @@ impl CandidateRepository for PgCandidateRepository {
         .await
         .map_err(AppError::internal)?;
         row.map(CandidateRow::restore).transpose()
+    }
+
+    async fn names(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
+        let rows = sqlx::query!(
+            "SELECT id, name FROM candidates.candidate WHERE id = ANY($1)",
+            ids,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(AppError::internal)?;
+        Ok(rows.into_iter().map(|r| (r.id, r.name)).collect())
     }
 
     async fn list(

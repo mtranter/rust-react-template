@@ -2,6 +2,8 @@ use super::{Expected, ListQuery, Listed, Tx, Version, Versioned};
 use crate::domain::{Candidate, CandidateId, CandidateStatus, RemotePreference, Seniority};
 use app_authz::Rows;
 use app_error::AppResult;
+use std::collections::HashMap;
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CandidateSortKey {
@@ -26,6 +28,8 @@ pub struct CandidateFilter {
 #[async_trait::async_trait]
 pub trait CandidateRepository: Send + Sync {
     async fn get(&self, id: CandidateId) -> AppResult<Option<Versioned<Candidate>>>;
+    /// The names of those of `ids` that exist.
+    async fn names(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>>;
     /// Most-recent first unless sorted otherwise.
     /// Only the rows the caller may see, counted in the total too.
     async fn list(

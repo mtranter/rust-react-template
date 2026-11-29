@@ -62,21 +62,6 @@ pub trait PlacementRepository: Send + Sync {
     ) -> AppResult<Version>;
 }
 
-/// The job's client and that client's agreed fee rate, as the copies of jobs
-/// and clients know them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct JobTerms {
-    pub client_id: Uuid,
-    /// `None` while the client is unknown to the copy of clients.
-    pub fee_basis_points: Option<u32>,
-}
-
-#[async_trait::async_trait]
-pub trait PlacementSources: Send + Sync {
-    /// `None` while the job is unknown to the copy of jobs.
-    async fn job_terms(&self, tx: &mut Tx, job_id: Uuid) -> AppResult<Option<JobTerms>>;
-}
-
 /// Revenue earned by placements not fallen through, in a period.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RevenueReport {

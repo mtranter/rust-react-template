@@ -1,3 +1,4 @@
+mod directory;
 mod error;
 mod events;
 mod repository;

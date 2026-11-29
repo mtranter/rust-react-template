@@ -1152,7 +1152,9 @@ dependencies = [
 name = "candidates-api"
 version = "0.1.0"
 dependencies = [
+ "app-error",
  "app-events",
+ "async-trait",
  "serde",
  "uuid",
 ]
@@ -1236,7 +1238,9 @@ dependencies = [
 name = "clients-api"
 version = "0.1.0"
 dependencies = [
+ "app-error",
  "app-events",
+ "async-trait",
  "serde",
  "uuid",
 ]
@@ -2825,7 +2829,9 @@ dependencies = [
 name = "jobs-api"
 version = "0.1.0"
 dependencies = [
+ "app-error",
  "app-events",
+ "async-trait",
  "serde",
  "uuid",
 ]
@@ -3582,7 +3588,9 @@ dependencies = [
 name = "pipeline-api"
 version = "0.1.0"
 dependencies = [
+ "app-error",
  "app-events",
+ "async-trait",
  "serde",
  "uuid",
 ]

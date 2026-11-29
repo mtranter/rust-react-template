@@ -5,20 +5,25 @@
 use app_authz::{Authorizer, Rows};
 use app_db::{Clause, Columns, Worker};
 use app_domain::{FixedClock, seed_time, well_known_id};
+use app_error::AppResult;
 use app_events::{Event, PayloadOf};
 use app_module::Context;
 use app_persistence::{Handlers, PendingEvent, Version};
 use app_test_db::Template;
 use app_web::testing::{Call, Page, Refused, TestApi};
 use app_web::{Accept, JwtVerifier, json_newtype};
+use async_trait::async_trait;
 use candidates_api::events::v1 as candidates;
+use clients_api::ClientDirectory;
 use clients_api::events::v1 as clients;
+use jobs_api::JobDirectory;
 use jobs_api::events::v1 as jobs;
 use pipeline_api::events::v1 as pipeline;
 use placements::{PlacementsEndpoints, seed};
 use poem::EndpointExt;
 use serde_json::{Value, json};
 use sqlx::{PgPool, QueryBuilder};
+use std::collections::HashMap;
 use std::fmt::Display;
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
@@ -139,6 +144,53 @@ pub fn application(
     }
 }
 
+/// Stands in for the jobs and clients modules, which these tests don't run:
+/// knows the jobs and clients the driver has published.
+#[derive(Default)]
+struct Providers {
+    jobs: Mutex<HashMap<Uuid, jobs::Job>>,
+    clients: Mutex<HashMap<Uuid, clients::Client>>,
+}
+
+#[async_trait]
+impl JobDirectory for Providers {
+    async fn client_of(&self, id: Uuid) -> AppResult<Option<Uuid>> {
+        Ok(self.jobs.lock().unwrap().get(&id).map(|j| j.client_id))
+    }
+
+    async fn titles(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
+        let jobs = self.jobs.lock().unwrap();
+        Ok(ids
+            .iter()
+            .filter_map(|id| jobs.get(id).map(|j| (*id, j.title.clone())))
+            .collect())
+    }
+}
+
+#[async_trait]
+impl ClientDirectory for Providers {
+    async fn fee_basis_points(&self, id: Uuid) -> AppResult<Option<u32>> {
+        Ok(self
+            .clients
+            .lock()
+            .unwrap()
+            .get(&id)
+            .map(|c| c.fee_basis_points))
+    }
+
+    async fn names(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
+        let clients = self.clients.lock().unwrap();
+        Ok(ids
+            .iter()
+            .filter_map(|id| clients.get(id).map(|c| (*id, c.name.clone())))
+            .collect())
+    }
+}
+
+fn handlers(ctx: &Context, providers: &Arc<Providers>) -> Handlers {
+    placements::handlers(ctx, providers.clone(), providers.clone())
+}
+
 pub struct Placements {
     api: TestApi,
     ctx: Context,
@@ -147,6 +199,7 @@ pub struct Placements {
     verifier: JwtVerifier,
     /// The token later requests present, if any.
     caller: Mutex<Option<String>>,
+    providers: Arc<Providers>,
     /// The version each provider key was last published at.
     versions: Mutex<std::collections::HashMap<String, i64>>,
 }
@@ -172,18 +225,24 @@ impl Placements {
             Authorizer::from_policies(&[policies]).expect("placements' policies compile");
         let ctx = Context::new(pool, clock.clone()).with_authorizer(Arc::new(authorizer));
         let verifier = JwtVerifier::new("test-secret");
+        let providers = Arc::new(Providers::default());
         let api = TestApi::new(PlacementsEndpoints, ctx.idempotency(), |app| {
-            app.accept(placements::provider(&ctx))
-                .data(verifier.clone())
-                .data(ctx.authorizer())
+            app.accept(placements::provider(
+                &ctx,
+                providers.clone(),
+                providers.clone(),
+            ))
+            .data(verifier.clone())
+            .data(ctx.authorizer())
         });
-        let worker = ctx.worker(placements::handlers(&ctx));
+        let worker = ctx.worker(handlers(&ctx, &providers));
         let placements = Self {
             api,
             worker,
             seeded_through: 0,
             verifier,
             caller: Mutex::new(None),
+            providers,
             versions: Mutex::new(Default::default()),
             ctx,
         };
@@ -214,7 +273,7 @@ impl Placements {
         app_db::register_subscriptions(
             &placements.ctx.pool(),
             placements.ctx.clock().as_ref(),
-            &placements::handlers(&placements.ctx),
+            &handlers(&placements.ctx, &placements.providers),
         )
         .await
         .expect("register placements' subscriptions");
@@ -316,6 +375,11 @@ impl Placements {
     }
 
     pub async fn job_published(&self, job: jobs::Job) {
+        self.providers
+            .jobs
+            .lock()
+            .unwrap()
+            .insert(job.id, job.clone());
         let version = self.next_version(format!("j{}", job.id));
         self.publish(PendingEvent::on::<jobs::JobTopic>(
             version,
@@ -326,6 +390,11 @@ impl Placements {
     }
 
     pub async fn client_published(&self, client: clients::Client) {
+        self.providers
+            .clients
+            .lock()
+            .unwrap()
+            .insert(client.id, client.clone());
         let version = self.next_version(format!("cl{}", client.id));
         self.publish(PendingEvent::on::<clients::ClientTopic>(
             version,

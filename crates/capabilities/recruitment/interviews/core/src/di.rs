@@ -16,19 +16,25 @@ use app_web::Provide;
 use candidates_api::events::v1::CandidateTopic;
 use interviews_api::events::v1::InterviewTopic;
 use jobs_api::events::v1::JobTopic;
+use pipeline_api::ApplicationDirectory;
 use pipeline_api::events::v1::ApplicationTopic;
 use std::sync::Arc;
 
 pub struct InterviewsProvider(InterviewService);
 
-pub fn provider(ctx: &Context) -> InterviewsProvider {
-    InterviewsProvider(InterviewService::new(
+fn service(ctx: &Context, applications: Arc<dyn ApplicationDirectory>) -> InterviewService {
+    InterviewService::new(
         Arc::new(PgInterviewRepository::new(ctx.pool())),
+        applications,
         ctx.publisher(),
         ctx.transactions(),
         ctx.clock(),
         ctx.authorizer(),
-    ))
+    )
+}
+
+pub fn provider(ctx: &Context, applications: Arc<dyn ApplicationDirectory>) -> InterviewsProvider {
+    InterviewsProvider(service(ctx, applications))
 }
 
 /// The interviews module's `interview` resource, and what `user` and `admin` are
@@ -59,8 +65,10 @@ pub fn handlers(_ctx: &Context) -> Handlers {
         .project::<JobTopic>(COPY_JOBS, JobRows)
 }
 
-pub fn module() -> Module {
-    let module = Module::new(provider)
+/// `applications` is the pipeline module's `directory`, passed in by the server
+/// (ADR 0008).
+pub fn module(applications: fn(&Context) -> Arc<dyn ApplicationDirectory>) -> Module {
+    let module = Module::new(move |ctx: &Context| provider(ctx, applications(ctx)))
         .with_policies(policies)
         .performing(OPERATIONS)
         .publishes::<InterviewTopic>()

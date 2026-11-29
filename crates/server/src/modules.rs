@@ -45,9 +45,9 @@ impl Composition for Registered {
             candidates::module(),
             crm::module(),
             jobs::module(),
-            pipeline::module(),
-            interviews::module(),
-            placements::module(),
+            pipeline::module(candidates::directory, jobs::directory),
+            interviews::module(pipeline::directory),
+            placements::module(jobs::directory, clients::directory),
         ]
     }
 }

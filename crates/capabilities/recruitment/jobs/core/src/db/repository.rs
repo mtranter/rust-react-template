@@ -9,6 +9,7 @@ use app_db::{Clause, Column, Columns, Generations, conn, push_list_clauses, push
 use app_error::{AppError, AppResult};
 use chrono::{DateTime, Utc};
 use sqlx::{PgPool, Postgres, QueryBuilder};
+use std::collections::HashMap;
 use uuid::Uuid;
 
 pub struct PgJobRepository {
@@ -196,6 +197,14 @@ impl JobRepository for PgJobRepository {
             .fetch_optional(&self.pool)
             .await
             .map_err(AppError::internal)
+    }
+
+    async fn titles(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
+        let rows = sqlx::query!("SELECT id, title FROM jobs.job WHERE id = ANY($1)", ids)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(rows.into_iter().map(|r| (r.id, r.title)).collect())
     }
 
     async fn save(&self, tx: &mut Tx, job: &Job, expected: Expected) -> AppResult<Version> {

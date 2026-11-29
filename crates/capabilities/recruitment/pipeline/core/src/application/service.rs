@@ -9,11 +9,15 @@ use crate::domain::{
 use app_authz::{Authorizer, Plan, Principal};
 use app_domain::Clock;
 use app_error::{AppError, AppResult};
+use candidates_api::CandidateDirectory;
+use jobs_api::JobDirectory;
 use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct ApplicationService {
     repo: Arc<dyn ApplicationRepository>,
+    candidates: Arc<dyn CandidateDirectory>,
+    jobs: Arc<dyn JobDirectory>,
     publisher: Arc<dyn EventPublisher>,
     transactions: Arc<dyn Transactions>,
     clock: Arc<dyn Clock>,
@@ -23,6 +27,8 @@ pub struct ApplicationService {
 impl ApplicationService {
     pub fn new(
         repo: Arc<dyn ApplicationRepository>,
+        candidates: Arc<dyn CandidateDirectory>,
+        jobs: Arc<dyn JobDirectory>,
         publisher: Arc<dyn EventPublisher>,
         transactions: Arc<dyn Transactions>,
         clock: Arc<dyn Clock>,
@@ -30,6 +36,8 @@ impl ApplicationService {
     ) -> Self {
         Self {
             repo,
+            candidates,
+            jobs,
             publisher,
             transactions,
             clock,
@@ -52,6 +60,12 @@ impl ApplicationService {
         self.authorize(principal, ApplicationAction::Create)?;
         let (application, event) =
             Application::create(ApplicationId::new(), cmd, self.clock.now())?;
+        if !self.candidates.exists(application.candidate_id()).await? {
+            return Err(AppError::invalid_field("candidateId", "no such candidate"));
+        }
+        if self.jobs.client_of(application.job_id()).await?.is_none() {
+            return Err(AppError::invalid_field("jobId", "no such job"));
+        }
         let mut tx = self.transactions.begin().await?;
         let version = self.repo.save(&mut tx, &application, Expected::New).await?;
         self.publisher

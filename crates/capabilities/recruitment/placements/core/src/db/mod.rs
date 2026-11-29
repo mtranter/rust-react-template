@@ -9,7 +9,6 @@ mod revenue;
 
 pub use copies::{
     COPIES, COPY_CANDIDATES, COPY_CLIENTS, COPY_JOBS, CandidateRows, ClientRows, JobRows,
-    PgPlacementSources,
 };
 pub use migrations::{MIGRATOR, SCHEMA, migrations};
 pub use repository::{PgPlacementRepository, PlacementColumns};

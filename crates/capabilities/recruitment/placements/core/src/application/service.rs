@@ -1,8 +1,8 @@
 use super::events;
 use super::{
     EventPublisher, Expected, ListQuery, Listed, PlacementFilter, PlacementListing,
-    PlacementRepository, PlacementSortKey, PlacementSources, RevenueReport, RevenueReports,
-    Transactions, Tx, Version,
+    PlacementRepository, PlacementSortKey, RevenueReport, RevenueReports, Transactions, Tx,
+    Version,
 };
 use crate::domain::{
     MakePlacement, Placement, PlacementAction, PlacementId, PlacementTerms, UpdatePlacement,
@@ -11,8 +11,11 @@ use app_authz::{Authorizer, Plan, Principal};
 use app_domain::Clock;
 use app_error::{AppError, AppResult};
 use chrono::NaiveDate;
+use clients_api::ClientDirectory;
+use jobs_api::JobDirectory;
 use pipeline_api::events::v1::Application;
 use std::sync::Arc;
+use uuid::Uuid;
 
 /// The stage after which an application is placed; it is final.
 const PLACED: &str = "placed";
@@ -20,7 +23,8 @@ const PLACED: &str = "placed";
 #[derive(Clone)]
 pub struct PlacementService {
     repo: Arc<dyn PlacementRepository>,
-    sources: Arc<dyn PlacementSources>,
+    jobs: Arc<dyn JobDirectory>,
+    clients: Arc<dyn ClientDirectory>,
     reports: Arc<dyn RevenueReports>,
     publisher: Arc<dyn EventPublisher>,
     transactions: Arc<dyn Transactions>,
@@ -29,9 +33,11 @@ pub struct PlacementService {
 }
 
 impl PlacementService {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         repo: Arc<dyn PlacementRepository>,
-        sources: Arc<dyn PlacementSources>,
+        jobs: Arc<dyn JobDirectory>,
+        clients: Arc<dyn ClientDirectory>,
         reports: Arc<dyn RevenueReports>,
         publisher: Arc<dyn EventPublisher>,
         transactions: Arc<dyn Transactions>,
@@ -40,7 +46,8 @@ impl PlacementService {
     ) -> Self {
         Self {
             repo,
-            sources,
+            jobs,
+            clients,
             reports,
             publisher,
             transactions,
@@ -57,10 +64,10 @@ impl PlacementService {
     }
 
     /// Makes the placement of an application that has just been placed, at
-    /// its salary and its job's client's fee rate as the copies know them
+    /// its salary and its job's client's fee rate as their modules have them
     /// now. Once per application: a redelivery, or an application not placed,
-    /// changes nothing. Fails, to be retried, while the job or its client is
-    /// unknown to the copies.
+    /// changes nothing. Fails, to be retried and then dead-lettered, when the
+    /// job or its client doesn't exist.
     pub async fn place(
         &self,
         principal: &Principal,
@@ -78,14 +85,16 @@ impl PlacementService {
                 application.id
             )))
         })?;
-        let terms = self
-            .sources
-            .job_terms(tx, application.job_id)
+        let client_id = self
+            .jobs
+            .client_of(application.job_id)
             .await?
-            .ok_or_else(|| AppError::unavailable("the placed application's job isn't known yet"))?;
-        let fee_basis_points = terms.fee_basis_points.ok_or_else(|| {
-            AppError::unavailable("the placed application's client isn't known yet")
-        })?;
+            .ok_or_else(|| missing("job", application.job_id))?;
+        let fee_basis_points = self
+            .clients
+            .fee_basis_points(client_id)
+            .await?
+            .ok_or_else(|| missing("client", client_id))?;
         let now = self.clock.now();
         let (placement, event) = Placement::make(
             PlacementId::new(),
@@ -94,7 +103,7 @@ impl PlacementService {
                     application_id: application.id,
                     candidate_id: application.candidate_id,
                     job_id: application.job_id,
-                    client_id: terms.client_id,
+                    client_id,
                     salary,
                     fee_basis_points,
                     placed_on: now.date_naive(),
@@ -200,4 +209,10 @@ impl PlacementService {
         }
         self.reports.revenue(from, to).await
     }
+}
+
+fn missing(what: &str, id: Uuid) -> AppError {
+    AppError::internal(std::io::Error::other(format!(
+        "the placed application's {what} {id} doesn't exist"
+    )))
 }

@@ -10,7 +10,7 @@ pub use app_persistence::{
 #[cfg(feature = "seed")]
 pub(crate) use events::pending;
 pub use repository::{
-    ClientRevenue, JobTerms, MonthRevenue, PlacementFilter, PlacementListing, PlacementRepository,
-    PlacementSortKey, PlacementSources, RevenueReport, RevenueReports,
+    ClientRevenue, MonthRevenue, PlacementFilter, PlacementListing, PlacementRepository,
+    PlacementSortKey, RevenueReport, RevenueReports,
 };
 pub use service::PlacementService;

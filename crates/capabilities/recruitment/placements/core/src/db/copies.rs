@@ -1,4 +1,4 @@
-use crate::application::{JobTerms, PlacementSources, Tx};
+use crate::application::Tx;
 use app_db::{Project, conn};
 use app_error::{AppError, AppResult};
 use app_events::TopicEnvelope;
@@ -123,37 +123,5 @@ impl Project<ClientTopic> for ClientRows {
             .await
             .map_err(AppError::internal)?;
         Ok(())
-    }
-}
-
-/// Reads the copies in the reaction's own transaction.
-pub struct PgPlacementSources;
-
-#[async_trait]
-impl PlacementSources for PgPlacementSources {
-    async fn job_terms(&self, tx: &mut Tx, job_id: Uuid) -> AppResult<Option<JobTerms>> {
-        let found = sqlx::query!(
-            r#"
-            SELECT j.client_id, c.fee_basis_points AS "fee_basis_points?"
-            FROM placements.job j LEFT JOIN placements.client c ON c.id = j.client_id
-            WHERE j.id = $1
-            "#,
-            job_id,
-        )
-        .fetch_optional(conn(tx))
-        .await
-        .map_err(AppError::internal)?;
-        found
-            .map(|r| {
-                Ok(JobTerms {
-                    client_id: r.client_id,
-                    fee_basis_points: r
-                        .fee_basis_points
-                        .map(u32::try_from)
-                        .transpose()
-                        .map_err(AppError::internal)?,
-                })
-            })
-            .transpose()
     }
 }

@@ -81,3 +81,22 @@ async fn an_application_at_offer_needs_a_salary(pool: PgPool) {
     );
     assert_eq!(pipeline.list().await.total, 3);
 }
+
+#[app_test_db::test(crate::driver::TEMPLATE)]
+async fn an_application_for_an_unknown_candidate_or_job_is_refused(pool: PgPool) {
+    let pipeline = Pipeline::seeded(pool).await;
+    assert_eq!(
+        pipeline
+            .create(body(uuid::Uuid::new_v4(), JOB_ID_SECOND))
+            .await,
+        Err(Refusal::invalid(["candidateId"]))
+    );
+    assert_eq!(
+        pipeline
+            .create(body(CANDIDATE_ID_SECOND, uuid::Uuid::new_v4()))
+            .await,
+        Err(Refusal::invalid(["jobId"]))
+    );
+    assert!(pipeline.announced::<ApplicationCreated>().await.is_empty());
+    assert_eq!(pipeline.list().await.total, 3);
+}

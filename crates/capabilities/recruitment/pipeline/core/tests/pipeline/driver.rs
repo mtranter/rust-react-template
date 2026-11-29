@@ -3,19 +3,24 @@
 use app_authz::{Authorizer, Rows};
 use app_db::{Clause, Columns, Worker};
 use app_domain::{FixedClock, seed_time};
+use app_error::AppResult;
 use app_events::{Event, PayloadOf};
 use app_module::Context;
 use app_persistence::{EventPublisher, PendingEvent, Transactions, Version};
 use app_test_db::Template;
 use app_web::testing::{Call, Page, Refused, TestApi};
 use app_web::{Accept, JwtVerifier, json_newtype};
+use async_trait::async_trait;
+use candidates_api::CandidateDirectory;
 use candidates_api::events::v1::{self as candidates_events, CandidateTopic};
+use jobs_api::JobDirectory;
 use jobs_api::events::v1::{self as jobs_events, JobTopic};
 use pipeline::{Application, PipelineEndpoints, seed};
 use pipeline_api::events::v1;
 use poem::EndpointExt;
 use serde_json::{Value, json};
 use sqlx::{PgPool, QueryBuilder};
+use std::collections::HashMap;
 use std::fmt::Display;
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
@@ -161,6 +166,51 @@ async fn publish_job(pool: &PgPool, id: Uuid, title: &str, version: Version) {
     publish(pool, PendingEvent::on::<JobTopic>(version, &job, event)).await;
 }
 
+/// Stands in for the candidates module, which these tests don't run: knows the
+/// seeded applications' candidates by the names [`publish_candidate`] gives them.
+struct KnownCandidates;
+
+#[async_trait]
+impl CandidateDirectory for KnownCandidates {
+    async fn exists(&self, id: Uuid) -> AppResult<bool> {
+        Ok(self.names(&[id]).await?.contains_key(&id))
+    }
+
+    async fn names(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
+        let known = [
+            (seed::CANDIDATE_ID_FIRST, CANDIDATE_NAME_FIRST),
+            (seed::CANDIDATE_ID_SECOND, CANDIDATE_NAME_SECOND),
+        ];
+        Ok(known
+            .into_iter()
+            .filter(|(id, _)| ids.contains(id))
+            .map(|(id, name)| (id, name.to_string()))
+            .collect())
+    }
+}
+
+/// Stands in for the jobs module: knows the seeded applications' jobs.
+struct KnownJobs;
+
+#[async_trait]
+impl JobDirectory for KnownJobs {
+    async fn client_of(&self, id: Uuid) -> AppResult<Option<Uuid>> {
+        Ok(self.titles(&[id]).await?.contains_key(&id).then(Uuid::nil))
+    }
+
+    async fn titles(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>> {
+        let known = [
+            (seed::JOB_ID_FIRST, JOB_TITLE_FIRST),
+            (seed::JOB_ID_SECOND, JOB_TITLE_SECOND),
+        ];
+        Ok(known
+            .into_iter()
+            .filter(|(id, _)| ids.contains(id))
+            .map(|(id, title)| (id, title.to_string()))
+            .collect())
+    }
+}
+
 /// The role every signed-in user has (ADR 0040), which pipeline's default grants name.
 pub const USER: &str = "user";
 
@@ -194,9 +244,13 @@ impl Pipeline {
         let ctx = Context::new(pool, clock.clone()).with_authorizer(Arc::new(authorizer));
         let verifier = JwtVerifier::new("test-secret");
         let api = TestApi::new(PipelineEndpoints, ctx.idempotency(), |app| {
-            app.accept(pipeline::provider(&ctx))
-                .data(verifier.clone())
-                .data(ctx.authorizer())
+            app.accept(pipeline::provider(
+                &ctx,
+                Arc::new(KnownCandidates),
+                Arc::new(KnownJobs),
+            ))
+            .data(verifier.clone())
+            .data(ctx.authorizer())
         });
         // Registered after the seeds, so the copies start from the backfill.
         let handlers = pipeline::handlers(&ctx);

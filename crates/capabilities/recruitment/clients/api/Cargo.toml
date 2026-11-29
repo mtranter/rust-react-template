@@ -11,3 +11,5 @@ publish = false
 app-events.workspace = true
 serde.workspace = true
 uuid.workspace = true
+app-error.workspace = true
+async-trait.workspace = true

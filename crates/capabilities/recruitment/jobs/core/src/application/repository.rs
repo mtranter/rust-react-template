@@ -2,6 +2,7 @@ use super::{Expected, ListQuery, Listed, Tx, Version, Versioned};
 use crate::domain::{Job, JobId, JobStatus};
 use app_authz::Rows;
 use app_error::AppResult;
+use std::collections::HashMap;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +45,8 @@ pub trait JobRepository: Send + Sync {
     ) -> AppResult<Listed<JobListing>>;
     /// The client's name as the copy of clients knows it.
     async fn client_name(&self, client_id: Uuid) -> AppResult<Option<String>>;
+    /// The titles of those of `ids` that exist.
+    async fn titles(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>>;
     /// [`Expected::Version`] updates only if the stored version matches, else
     /// `PreconditionFailed`. Returns the new version.
     async fn save(&self, tx: &mut Tx, job: &Job, expected: Expected) -> AppResult<Version>;

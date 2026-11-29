@@ -3,6 +3,7 @@
 use app_authz::{Authorizer, Rows};
 use app_db::{Clause, Columns, Worker};
 use app_domain::{FixedClock, seed_time};
+use app_error::AppResult;
 use app_events::{Event, PayloadOf};
 use app_module::Context;
 use app_persistence::Version;
@@ -10,13 +11,16 @@ use app_persistence::{EventPublisher, PendingEvent, Transactions};
 use app_test_db::Template;
 use app_web::testing::{Call, Page, Refused, TestApi};
 use app_web::{Accept, JwtVerifier, json_newtype};
+use async_trait::async_trait;
 use candidates_api::events::v1 as candidates;
 use interviews::{Interview, InterviewsEndpoints, seed};
 use jobs_api::events::v1 as jobs;
 use pipeline_api::events::v1 as pipeline;
+use pipeline_api::{ApplicationDirectory, ApplicationRef};
 use poem::EndpointExt;
 use serde_json::{Value, json};
 use sqlx::{PgPool, QueryBuilder};
+use std::collections::HashMap;
 use std::fmt::Display;
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
@@ -220,6 +224,35 @@ async fn publish_providers(pool: &PgPool) {
     .await;
 }
 
+/// Stands in for the pipeline module, which these tests don't run: knows the
+/// seeded applications, at the stages [`publish_providers`] announces, and
+/// what [`Interviews::application_moved`] moves them to.
+#[derive(Default)]
+struct KnownApplications(Mutex<HashMap<Uuid, ApplicationRef>>);
+
+impl KnownApplications {
+    fn seeded() -> Self {
+        let known = Self::default();
+        known.moved(seed::APPLICATION_FIRST, CANDIDATE_FIRST, "interviewing");
+        known.moved(seed::APPLICATION_SECOND, CANDIDATE_SECOND, "screened");
+        known
+    }
+
+    fn moved(&self, id: Uuid, candidate: Uuid, stage: &str) {
+        self.0
+            .lock()
+            .unwrap()
+            .insert(id, ApplicationRef::new(candidate, JOB, stage));
+    }
+}
+
+#[async_trait]
+impl ApplicationDirectory for KnownApplications {
+    async fn application(&self, id: Uuid) -> AppResult<Option<ApplicationRef>> {
+        Ok(self.0.lock().unwrap().get(&id).cloned())
+    }
+}
+
 /// The role every signed-in user has (ADR 0040), which interviews' default grants name.
 pub const USER: &str = "user";
 
@@ -228,6 +261,7 @@ pub struct Interviews {
     ctx: Context,
     worker: Worker,
     seeded_through: i64,
+    applications: Arc<KnownApplications>,
     verifier: JwtVerifier,
     /// The token later requests present, if any.
     caller: Mutex<Option<String>>,
@@ -244,8 +278,9 @@ impl Interviews {
             Authorizer::from_policies(&[policies]).expect("interviews' policies compile");
         let ctx = Context::new(pool, clock.clone()).with_authorizer(Arc::new(authorizer));
         let verifier = JwtVerifier::new("test-secret");
+        let applications = Arc::new(KnownApplications::seeded());
         let api = TestApi::new(InterviewsEndpoints, ctx.idempotency(), |app| {
-            app.accept(interviews::provider(&ctx))
+            app.accept(interviews::provider(&ctx, applications.clone()))
                 .data(verifier.clone())
                 .data(ctx.authorizer())
         });
@@ -261,6 +296,7 @@ impl Interviews {
             ctx,
             worker,
             seeded_through,
+            applications,
             verifier,
             caller: Mutex::new(None),
         };
@@ -406,6 +442,7 @@ impl Interviews {
         stage: &str,
         version: Version,
     ) {
+        self.applications.moved(id, candidate, stage);
         publish_application(&self.ctx.pool(), id, candidate, stage, version).await;
     }
 }

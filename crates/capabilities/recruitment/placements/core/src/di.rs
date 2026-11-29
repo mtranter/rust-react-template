@@ -4,7 +4,7 @@
 use crate::application::PlacementService;
 use crate::db::{
     COPY_CANDIDATES, COPY_CLIENTS, COPY_JOBS, CandidateRows, ClientRows, JobRows,
-    PgPlacementRepository, PgPlacementSources, PgRevenueReports, migrations,
+    PgPlacementRepository, PgRevenueReports, migrations,
 };
 use crate::domain::Placement;
 use crate::web::OPERATIONS;
@@ -14,7 +14,9 @@ use app_module::{Context, Module};
 use app_persistence::Handlers;
 use app_web::Provide;
 use candidates_api::events::v1::CandidateTopic;
+use clients_api::ClientDirectory;
 use clients_api::events::v1::ClientTopic;
+use jobs_api::JobDirectory;
 use jobs_api::events::v1::JobTopic;
 use pipeline_api::events::v1::StageChanged;
 use placements_api::events::v1::PlacementTopic;
@@ -22,10 +24,15 @@ use std::sync::Arc;
 
 pub struct PlacementsProvider(PlacementService);
 
-fn service(ctx: &Context) -> PlacementService {
+fn service(
+    ctx: &Context,
+    jobs: Arc<dyn JobDirectory>,
+    clients: Arc<dyn ClientDirectory>,
+) -> PlacementService {
     PlacementService::new(
         Arc::new(PgPlacementRepository::new(ctx.pool())),
-        Arc::new(PgPlacementSources),
+        jobs,
+        clients,
         Arc::new(PgRevenueReports::new(ctx.pool())),
         ctx.publisher(),
         ctx.transactions(),
@@ -34,8 +41,12 @@ fn service(ctx: &Context) -> PlacementService {
     )
 }
 
-pub fn provider(ctx: &Context) -> PlacementsProvider {
-    PlacementsProvider(service(ctx))
+pub fn provider(
+    ctx: &Context,
+    jobs: Arc<dyn JobDirectory>,
+    clients: Arc<dyn ClientDirectory>,
+) -> PlacementsProvider {
+    PlacementsProvider(service(ctx, jobs, clients))
 }
 
 /// The placements module's `placement` resource, and what `user` and `admin` are
@@ -60,20 +71,32 @@ impl Provide for PlacementsProvider {
 /// What the worker runs for placements: the copies of candidates, jobs and
 /// clients, from the earliest, and the placing of each application moved to
 /// `placed`, from the latest (a fact, not history to replay).
-pub fn handlers(ctx: &Context) -> Handlers {
+pub fn handlers(
+    ctx: &Context,
+    jobs: Arc<dyn JobDirectory>,
+    clients: Arc<dyn ClientDirectory>,
+) -> Handlers {
     Handlers::new()
         .project::<CandidateTopic>(COPY_CANDIDATES, CandidateRows)
         .project::<JobTopic>(COPY_JOBS, JobRows)
         .project::<ClientTopic>(COPY_CLIENTS, ClientRows)
-        .on::<StageChanged>("placements.place_placed_applications", service(ctx))
+        .on::<StageChanged>(
+            "placements.place_placed_applications",
+            service(ctx, jobs, clients),
+        )
 }
 
-pub fn module() -> Module {
-    let module = Module::new(provider)
+/// `jobs` and `clients` are the jobs and clients modules' `directory`, passed
+/// in by the server (ADR 0008).
+pub fn module(
+    jobs: fn(&Context) -> Arc<dyn JobDirectory>,
+    clients: fn(&Context) -> Arc<dyn ClientDirectory>,
+) -> Module {
+    let module = Module::new(move |ctx: &Context| provider(ctx, jobs(ctx), clients(ctx)))
         .with_policies(policies)
         .performing(OPERATIONS)
         .publishes::<PlacementTopic>()
-        .with_handlers(handlers)
+        .with_handlers(move |ctx| handlers(ctx, jobs(ctx), clients(ctx)))
         .with_migrations(migrations());
     #[cfg(feature = "seed")]
     let module = module.with_seed(|ctx| async move { crate::seed::standard(&ctx.pool()).await });

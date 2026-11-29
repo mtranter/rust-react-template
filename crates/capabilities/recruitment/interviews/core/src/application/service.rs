@@ -10,6 +10,7 @@ use crate::domain::{
 use app_authz::{Authorizer, Plan, Principal};
 use app_domain::Clock;
 use app_error::{AppError, AppResult};
+use pipeline_api::ApplicationDirectory;
 use std::sync::Arc;
 
 /// Stages pipeline never moves an application on from.
@@ -18,6 +19,7 @@ const FINAL_STAGES: &[&str] = &["placed", "rejected"];
 #[derive(Clone)]
 pub struct InterviewService {
     repo: Arc<dyn InterviewRepository>,
+    applications: Arc<dyn ApplicationDirectory>,
     publisher: Arc<dyn EventPublisher>,
     transactions: Arc<dyn Transactions>,
     clock: Arc<dyn Clock>,
@@ -27,6 +29,7 @@ pub struct InterviewService {
 impl InterviewService {
     pub fn new(
         repo: Arc<dyn InterviewRepository>,
+        applications: Arc<dyn ApplicationDirectory>,
         publisher: Arc<dyn EventPublisher>,
         transactions: Arc<dyn Transactions>,
         clock: Arc<dyn Clock>,
@@ -34,6 +37,7 @@ impl InterviewService {
     ) -> Self {
         Self {
             repo,
+            applications,
             publisher,
             transactions,
             clock,
@@ -48,7 +52,7 @@ impl InterviewService {
         self.authorizer.authorize::<Interview>(principal, action)
     }
 
-    /// The application must be one pipeline has announced and still open.
+    /// The application must be one pipeline has and still open.
     pub async fn schedule(
         &self,
         principal: &Principal,
@@ -56,7 +60,7 @@ impl InterviewService {
     ) -> AppResult<InterviewListing> {
         self.authorize(principal, InterviewAction::Schedule)?;
         let application = self
-            .repo
+            .applications
             .application(cmd.application_id)
             .await?
             .ok_or_else(|| AppError::invalid_field("applicationId", "no such application"))?;
@@ -68,13 +72,7 @@ impl InterviewService {
         }
         let (interview, event) = Interview::schedule(InterviewId::new(), cmd, self.clock.now())?;
         let interview = self.save(interview, Expected::New, event).await?;
-        Ok(InterviewListing {
-            interview,
-            candidate_id: Some(application.candidate_id),
-            job_id: Some(application.job_id),
-            candidate_name: application.candidate_name,
-            job_title: application.job_title,
-        })
+        self.listing(interview).await
     }
 
     pub async fn reschedule(

@@ -2,6 +2,8 @@ use super::{Expected, ListQuery, Listed, Tx, Version, Versioned};
 use crate::domain::{Client, ClientId};
 use app_authz::Rows;
 use app_error::AppResult;
+use std::collections::HashMap;
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClientSortKey {
@@ -14,6 +16,8 @@ pub enum ClientSortKey {
 #[async_trait::async_trait]
 pub trait ClientRepository: Send + Sync {
     async fn get(&self, id: ClientId) -> AppResult<Option<Versioned<Client>>>;
+    /// The names of those of `ids` that exist.
+    async fn names(&self, ids: &[Uuid]) -> AppResult<HashMap<Uuid, String>>;
     /// Most-recent first unless sorted otherwise.
     /// Only the rows the caller may see, counted in the total too.
     async fn list(

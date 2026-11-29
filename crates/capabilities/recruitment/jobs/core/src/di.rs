@@ -11,19 +11,29 @@ use app_module::{Context, Module};
 use app_persistence::Handlers;
 use app_web::Provide;
 use clients_api::events::v1::ClientTopic;
+use jobs_api::JobDirectory;
 use jobs_api::events::v1::JobTopic;
 use std::sync::Arc;
 
 pub struct JobsProvider(JobService);
 
-pub fn provider(ctx: &Context) -> JobsProvider {
-    JobsProvider(JobService::new(
+fn service(ctx: &Context) -> JobService {
+    JobService::new(
         Arc::new(PgJobRepository::new(ctx.pool())),
         ctx.publisher(),
         ctx.transactions(),
         ctx.clock(),
         ctx.authorizer(),
-    ))
+    )
+}
+
+pub fn provider(ctx: &Context) -> JobsProvider {
+    JobsProvider(service(ctx))
+}
+
+/// What other modules decide and show by, passed to theirs by the server.
+pub fn directory(ctx: &Context) -> Arc<dyn JobDirectory> {
+    Arc::new(service(ctx))
 }
 
 /// The jobs module's `job` resource, and what `user` and `admin` are

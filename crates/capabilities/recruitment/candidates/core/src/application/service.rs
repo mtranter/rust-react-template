@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct CandidateService {
-    repo: Arc<dyn CandidateRepository>,
+    pub(super) repo: Arc<dyn CandidateRepository>,
     publisher: Arc<dyn EventPublisher>,
     transactions: Arc<dyn Transactions>,
     clock: Arc<dyn Clock>,

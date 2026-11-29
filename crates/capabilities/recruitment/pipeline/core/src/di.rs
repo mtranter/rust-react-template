@@ -1,7 +1,7 @@
 // The composition root is where the pool meets the repository (ADR 0007).
 #![allow(clippy::disallowed_types)]
 
-use crate::application::ApplicationService;
+use crate::application::{ApplicationService, Applications};
 use crate::db::{
     COPY_CANDIDATES, COPY_JOBS, CandidateRows, JobRows, PgApplicationRepository, migrations,
 };
@@ -12,21 +12,45 @@ use app_db::Projecting;
 use app_module::{Context, Module};
 use app_persistence::Handlers;
 use app_web::Provide;
+use candidates_api::CandidateDirectory;
 use candidates_api::events::v1::CandidateTopic;
+use jobs_api::JobDirectory;
 use jobs_api::events::v1::JobTopic;
+use pipeline_api::ApplicationDirectory;
 use pipeline_api::events::v1::ApplicationTopic;
 use std::sync::Arc;
 
 pub struct PipelineProvider(ApplicationService);
 
-pub fn provider(ctx: &Context) -> PipelineProvider {
-    PipelineProvider(ApplicationService::new(
+fn service(
+    ctx: &Context,
+    candidates: Arc<dyn CandidateDirectory>,
+    jobs: Arc<dyn JobDirectory>,
+) -> ApplicationService {
+    ApplicationService::new(
         Arc::new(PgApplicationRepository::new(ctx.pool())),
+        candidates,
+        jobs,
         ctx.publisher(),
         ctx.transactions(),
         ctx.clock(),
         ctx.authorizer(),
-    ))
+    )
+}
+
+pub fn provider(
+    ctx: &Context,
+    candidates: Arc<dyn CandidateDirectory>,
+    jobs: Arc<dyn JobDirectory>,
+) -> PipelineProvider {
+    PipelineProvider(service(ctx, candidates, jobs))
+}
+
+/// What other modules decide on applications by.
+pub fn directory(ctx: &Context) -> Arc<dyn ApplicationDirectory> {
+    Arc::new(Applications::new(Arc::new(PgApplicationRepository::new(
+        ctx.pool(),
+    ))))
 }
 
 /// The pipeline module's `application` resource, and what `user` and `admin` are
@@ -56,8 +80,13 @@ pub fn handlers(_ctx: &Context) -> Handlers {
         .project::<JobTopic>(COPY_JOBS, JobRows)
 }
 
-pub fn module() -> Module {
-    let module = Module::new(provider)
+/// `candidates` and `jobs` are the candidates and jobs modules' `directory`,
+/// passed in by the server (ADR 0008).
+pub fn module(
+    candidates: fn(&Context) -> Arc<dyn CandidateDirectory>,
+    jobs: fn(&Context) -> Arc<dyn JobDirectory>,
+) -> Module {
+    let module = Module::new(move |ctx: &Context| provider(ctx, candidates(ctx), jobs(ctx)))
         .with_policies(policies)
         .performing(OPERATIONS)
         .publishes::<ApplicationTopic>()

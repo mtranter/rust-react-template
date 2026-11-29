@@ -9,19 +9,29 @@ use app_authz::{Policies, PoliciesBuilder, policy_file};
 use app_module::{Context, Module};
 use app_persistence::Handlers;
 use app_web::Provide;
+use candidates_api::CandidateDirectory;
 use candidates_api::events::v1::CandidateTopic;
 use std::sync::Arc;
 
 pub struct CandidatesProvider(CandidateService);
 
-pub fn provider(ctx: &Context) -> CandidatesProvider {
-    CandidatesProvider(CandidateService::new(
+fn service(ctx: &Context) -> CandidateService {
+    CandidateService::new(
         Arc::new(PgCandidateRepository::new(ctx.pool())),
         ctx.publisher(),
         ctx.transactions(),
         ctx.clock(),
         ctx.authorizer(),
-    ))
+    )
+}
+
+pub fn provider(ctx: &Context) -> CandidatesProvider {
+    CandidatesProvider(service(ctx))
+}
+
+/// What other modules decide and show by, passed to theirs by the server.
+pub fn directory(ctx: &Context) -> Arc<dyn CandidateDirectory> {
+    Arc::new(service(ctx))
 }
 
 /// The candidates module's `candidate` resource, and what `user` and `admin` are

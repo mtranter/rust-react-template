@@ -10,20 +10,30 @@ use app_db::Projecting;
 use app_module::{Context, Module};
 use app_persistence::Handlers;
 use app_web::Provide;
+use clients_api::ClientDirectory;
 use clients_api::events::v1::ClientTopic;
 use std::sync::Arc;
 
 pub struct ClientsProvider(ClientService);
 
-pub fn provider(ctx: &Context) -> ClientsProvider {
-    ClientsProvider(ClientService::new(
+fn service(ctx: &Context) -> ClientService {
+    ClientService::new(
         Arc::new(PgClientRepository::new(ctx.pool())),
         Arc::new(PgClientSearch::new(ctx.pool())),
         ctx.publisher(),
         ctx.transactions(),
         ctx.clock(),
         ctx.authorizer(),
-    ))
+    )
+}
+
+pub fn provider(ctx: &Context) -> ClientsProvider {
+    ClientsProvider(service(ctx))
+}
+
+/// What other modules decide and show by, passed to theirs by the server.
+pub fn directory(ctx: &Context) -> Arc<dyn ClientDirectory> {
+    Arc::new(service(ctx))
 }
 
 /// The clients module's `client` resource, and what `user` and `admin` are
