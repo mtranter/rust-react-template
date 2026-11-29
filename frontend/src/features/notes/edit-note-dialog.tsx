@@ -19,8 +19,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, errorsOf, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
-import { ifMatch } from "@/lib/if-match";
+import { errorsOf, submitErrors } from "@/lib/api-errors";
+import { useVersionedEdit } from "@/lib/use-versioned-edit";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PencilIcon } from "lucide-react";
@@ -56,38 +56,25 @@ function EditNoteForm({ note, onSaved }: { note: NoteResponse; onSaved: () => vo
     onSuccess: () => queryClient.invalidateQueries({ queryKey: getNotesQueryKey() }),
   });
 
-  // The version the user's edit is based on: the one opened, until a conflict reloads it.
-  const [version, setVersion] = useState(note.version);
   // An edit replaces the whole note, so `archiveAt`, which this form doesn't show, is sent back as
   // read: leaving it out would cancel the note's archive.
   const [archiveAt, setArchiveAt] = useState(note.archiveAt);
-  const [changedMeanwhile, setChangedMeanwhile] = useState(false);
-
-  const reload = async () => {
-    void queryClient.invalidateQueries({ queryKey: getNotesQueryKey() });
-    try {
-      const latest = await queryClient.fetchQuery(getNotesByIdOptions({ path: { id: note.id } }));
-      setVersion(latest.version);
-      setArchiveAt(latest.archiveAt);
-      setChangedMeanwhile(true);
-    } catch (error) {
-      toast.add({ type: "error", title: "Couldn't reload", description: errorMessage(error) });
-    }
-  };
+  const { changedMeanwhile, run } = useVersionedEdit({
+    initialVersion: note.version,
+    fetchLatest: () => queryClient.fetchQuery(getNotesByIdOptions({ path: { id: note.id } })),
+    invalidate: getNotesQueryKey(),
+    onReloaded: (latest) => setArchiveAt(latest.archiveAt),
+  });
 
   const form = useForm({
     defaultValues: { title: note.title, body: note.body },
     validators: {
       onSubmitAsync: async ({ value }) => {
-        setChangedMeanwhile(false);
         try {
-          await edit.mutateAsync({
-            path: { id: note.id },
-            headers: ifMatch(version),
-            body: { ...value, archiveAt },
-          });
+          await run((headers) =>
+            edit.mutateAsync({ path: { id: note.id }, headers, body: { ...value, archiveAt } }),
+          );
         } catch (error) {
-          if (isPreconditionFailed(error)) await reload();
           return submitErrors(error);
         }
       },

@@ -14,8 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, isPreconditionFailed } from "@/lib/api-errors";
-import { ifMatch } from "@/lib/if-match";
+import { useVersionedEdit } from "@/lib/use-versioned-edit";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { PencilIcon, PlusIcon } from "lucide-react";
@@ -111,19 +110,11 @@ function EditJob({ job, onSaved }: { job: JobResponse; onSaved: () => void }) {
     meta: { formFields, reports: ["precondition_failed"] },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: getJobsQueryKey() }),
   });
-  const [version, setVersion] = useState(job.version);
-  const [changedMeanwhile, setChangedMeanwhile] = useState(false);
-
-  const reload = async () => {
-    void queryClient.invalidateQueries({ queryKey: getJobsQueryKey() });
-    try {
-      const latest = await queryClient.fetchQuery(getJobsByIdOptions({ path: { id: job.id } }));
-      setVersion(latest.version);
-      setChangedMeanwhile(true);
-    } catch (error) {
-      toast.add({ type: "error", title: "Couldn't reload", description: errorMessage(error) });
-    }
-  };
+  const { changedMeanwhile, run } = useVersionedEdit({
+    initialVersion: job.version,
+    fetchLatest: () => queryClient.fetchQuery(getJobsByIdOptions({ path: { id: job.id } })),
+    invalidate: getJobsQueryKey(),
+  });
 
   return (
     <JobForm
@@ -131,13 +122,7 @@ function EditJob({ job, onSaved }: { job: JobResponse; onSaved: () => void }) {
       submitLabel="Save"
       changedMeanwhile={changedMeanwhile}
       save={async (body) => {
-        setChangedMeanwhile(false);
-        try {
-          await update.mutateAsync({ path: { id: job.id }, headers: ifMatch(version), body });
-        } catch (error) {
-          if (isPreconditionFailed(error)) await reload();
-          throw error;
-        }
+        await run((headers) => update.mutateAsync({ path: { id: job.id }, headers, body }));
       }}
       onSaved={() => {
         toast.add({ type: "success", title: "Job saved" });

@@ -21,8 +21,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, errorsOf, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
-import { ifMatch } from "@/lib/if-match";
+import { errorsOf, submitErrors } from "@/lib/api-errors";
+import { useVersionedEdit } from "@/lib/use-versioned-edit";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PencilIcon } from "lucide-react";
@@ -70,8 +70,12 @@ function UpdatePlacementForm({
   onSaved,
 }: { placement: PlacementResponse; onSaved: () => void }) {
   const queryClient = useQueryClient();
-  const [version, setVersion] = useState(placement.version);
-  const [changedMeanwhile, setChangedMeanwhile] = useState(false);
+  const { changedMeanwhile, run } = useVersionedEdit({
+    initialVersion: placement.version,
+    fetchLatest: () =>
+      queryClient.fetchQuery(getPlacementsByIdOptions({ path: { id: placement.id } })),
+    invalidate: getPlacementsQueryKey(),
+  });
   const update = useMutation({
     ...putPlacementsByIdMutation(),
     meta: { formFields, reports: ["precondition_failed"] },
@@ -80,18 +84,6 @@ function UpdatePlacementForm({
       return queryClient.invalidateQueries({ queryKey: getPlacementsQueryKey() });
     },
   });
-  const reload = async () => {
-    void queryClient.invalidateQueries({ queryKey: getPlacementsQueryKey() });
-    try {
-      const latest = await queryClient.fetchQuery(
-        getPlacementsByIdOptions({ path: { id: placement.id } }),
-      );
-      setVersion(latest.version);
-      setChangedMeanwhile(true);
-    } catch (error) {
-      toast.add({ type: "error", title: "Couldn't reload", description: errorMessage(error) });
-    }
-  };
   const form = useForm({
     defaultValues: {
       startDate: placement.startDate ?? "",
@@ -100,20 +92,20 @@ function UpdatePlacementForm({
     },
     validators: {
       onSubmitAsync: async ({ value }) => {
-        setChangedMeanwhile(false);
         const days = Number(value.guaranteeDays);
         try {
-          await update.mutateAsync({
-            path: { id: placement.id },
-            headers: ifMatch(version),
-            body: {
-              startDate: value.startDate || undefined,
-              guaranteeDays: Number.isFinite(days) && days >= 0 ? Math.round(days) : 0,
-              status: value.status,
-            },
-          });
+          await run((headers) =>
+            update.mutateAsync({
+              path: { id: placement.id },
+              headers,
+              body: {
+                startDate: value.startDate || undefined,
+                guaranteeDays: Number.isFinite(days) && days >= 0 ? Math.round(days) : 0,
+                status: value.status,
+              },
+            }),
+          );
         } catch (error) {
-          if (isPreconditionFailed(error)) await reload();
           return submitErrors(error);
         }
       },

@@ -33,8 +33,9 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
+import { submitErrors } from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
+import { useVersionedEdit } from "@/lib/use-versioned-edit";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarClockIcon, ClipboardCheckIcon, PlusIcon, XIcon } from "lucide-react";
@@ -46,25 +47,14 @@ function who(interview: InterviewResponse) {
   return interview.candidateName ?? "this candidate";
 }
 
-/** The interview's latest version after a `412`, or the old one if the reload fails. */
-function useReload(interview: InterviewResponse) {
+function useInterviewEdit(interview: InterviewResponse) {
   const queryClient = useQueryClient();
-  const [version, setVersion] = useState(interview.version);
-  const [changedMeanwhile, setChangedMeanwhile] = useState(false);
-  const reload = async () => {
-    void queryClient.invalidateQueries({ queryKey: getInterviewsQueryKey() });
-    try {
-      const latest = await queryClient.fetchQuery(
-        getInterviewsByIdOptions({ path: { id: interview.id } }),
-      );
-      setVersion(latest.version);
-      setChangedMeanwhile(true);
-      return latest;
-    } catch (error) {
-      toast.add({ type: "error", title: "Couldn't reload", description: errorMessage(error) });
-    }
-  };
-  return { version, changedMeanwhile, setChangedMeanwhile, reload };
+  return useVersionedEdit({
+    initialVersion: interview.version,
+    fetchLatest: () =>
+      queryClient.fetchQuery(getInterviewsByIdOptions({ path: { id: interview.id } })),
+    invalidate: getInterviewsQueryKey(),
+  });
 }
 
 /** `scope` fixes the candidate or job when scheduled from its page: only its applications are offered. */
@@ -143,7 +133,7 @@ function Reschedule({ interview, onSaved }: { interview: InterviewResponse; onSa
     meta: { formFields, reports: ["precondition_failed"] },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: getInterviewsQueryKey() }),
   });
-  const { version, changedMeanwhile, setChangedMeanwhile, reload } = useReload(interview);
+  const { changedMeanwhile, run } = useInterviewEdit(interview);
   return (
     <InterviewForm
       initial={valuesOf(interview)}
@@ -151,17 +141,9 @@ function Reschedule({ interview, onSaved }: { interview: InterviewResponse; onSa
       submitLabel="Save"
       changedMeanwhile={changedMeanwhile}
       save={async ({ applicationId: _, ...slot }) => {
-        setChangedMeanwhile(false);
-        try {
-          await move.mutateAsync({
-            path: { id: interview.id },
-            headers: ifMatch(version),
-            body: slot,
-          });
-        } catch (error) {
-          if (isPreconditionFailed(error)) await reload();
-          throw error;
-        }
+        await run((headers) =>
+          move.mutateAsync({ path: { id: interview.id }, headers, body: slot }),
+        );
       }}
       onSaved={() => {
         toast.add({ type: "success", title: "Interview moved" });
@@ -208,7 +190,7 @@ function RecordOutcome({
     meta: { formFields: outcomeFields, reports: ["precondition_failed"] },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: getInterviewsQueryKey() }),
   });
-  const { version, changedMeanwhile, setChangedMeanwhile, reload } = useReload(interview);
+  const { changedMeanwhile, run } = useInterviewEdit(interview);
   const form = useForm({
     defaultValues: {
       outcome: (interview.outcome ?? "passed") as InterviewOutcomeDto,
@@ -216,15 +198,11 @@ function RecordOutcome({
     },
     validators: {
       onSubmitAsync: async ({ value }) => {
-        setChangedMeanwhile(false);
         try {
-          await record.mutateAsync({
-            path: { id: interview.id },
-            headers: ifMatch(version),
-            body: value,
-          });
+          await run((headers) =>
+            record.mutateAsync({ path: { id: interview.id }, headers, body: value }),
+          );
         } catch (error) {
-          if (isPreconditionFailed(error)) await reload();
           return submitErrors(error);
         }
       },

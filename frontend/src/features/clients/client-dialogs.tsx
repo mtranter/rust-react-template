@@ -14,8 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, isPreconditionFailed } from "@/lib/api-errors";
-import { ifMatch } from "@/lib/if-match";
+import { useVersionedEdit } from "@/lib/use-versioned-edit";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { PencilIcon, PlusIcon } from "lucide-react";
@@ -103,21 +102,11 @@ function EditClient({ client, onSaved }: { client: ClientResponse; onSaved: () =
     meta: { formFields, reports: ["precondition_failed"] },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: getClientsQueryKey() }),
   });
-  const [version, setVersion] = useState(client.version);
-  const [changedMeanwhile, setChangedMeanwhile] = useState(false);
-
-  const reload = async () => {
-    void queryClient.invalidateQueries({ queryKey: getClientsQueryKey() });
-    try {
-      const latest = await queryClient.fetchQuery(
-        getClientsByIdOptions({ path: { id: client.id } }),
-      );
-      setVersion(latest.version);
-      setChangedMeanwhile(true);
-    } catch (error) {
-      toast.add({ type: "error", title: "Couldn't reload", description: errorMessage(error) });
-    }
-  };
+  const { changedMeanwhile, run } = useVersionedEdit({
+    initialVersion: client.version,
+    fetchLatest: () => queryClient.fetchQuery(getClientsByIdOptions({ path: { id: client.id } })),
+    invalidate: getClientsQueryKey(),
+  });
 
   return (
     <ClientForm
@@ -125,13 +114,7 @@ function EditClient({ client, onSaved }: { client: ClientResponse; onSaved: () =
       submitLabel="Save"
       changedMeanwhile={changedMeanwhile}
       save={async (body) => {
-        setChangedMeanwhile(false);
-        try {
-          await update.mutateAsync({ path: { id: client.id }, headers: ifMatch(version), body });
-        } catch (error) {
-          if (isPreconditionFailed(error)) await reload();
-          throw error;
-        }
+        await run((headers) => update.mutateAsync({ path: { id: client.id }, headers, body }));
       }}
       onSaved={() => {
         toast.add({ type: "success", title: "Client saved" });
