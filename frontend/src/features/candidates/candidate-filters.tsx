@@ -1,21 +1,9 @@
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useEffect, useState } from "react";
+import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import type { CandidateFilters } from "./candidates-table";
 import { remoteLabels, seniorityLabels, statusLabels } from "./labels";
-
-/** Text inputs report after a pause in typing, so each keystroke isn't a request and a history entry. */
-function useDebounced(value: string, onSettle: (value: string) => void) {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  useEffect(() => {
-    if (draft === value) return;
-    const timer = setTimeout(() => onSettle(draft), 300);
-    return () => clearTimeout(timer);
-  }, [draft, value, onSettle]);
-  return [draft, setDraft] as const;
-}
 
 export function CandidateFiltersBar({
   filters,
@@ -25,8 +13,8 @@ export function CandidateFiltersBar({
   onChange: (filters: CandidateFilters) => void;
 }) {
   const set = (changes: Partial<CandidateFilters>) => onChange({ ...filters, ...changes });
-  const [q, setQ] = useDebounced(filters.q ?? "", (v) => set({ q: v || undefined }));
-  const [skill, setSkill] = useDebounced(filters.skill ?? "", (v) =>
+  const [q, setQ] = useDebouncedInput(filters.q ?? "", (v) => set({ q: v || undefined }));
+  const [skill, setSkill] = useDebouncedInput(filters.skill ?? "", (v) =>
     set({ skill: v || undefined }),
   );
 

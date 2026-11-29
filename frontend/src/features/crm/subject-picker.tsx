@@ -4,9 +4,10 @@ import { FixedField } from "@/components/fixed-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useDebouncedValue } from "@/hooks/use-debounced-input";
 import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { subjectKindLabels } from "./labels";
 
 export type PickedSubject = CrmSubjectDto & { label: string };
@@ -36,11 +37,9 @@ export function SubjectPicker({
   onChange: (subject: PickedSubject | undefined) => void;
 }) {
   const [text, setText] = useState("");
-  const [name, setName] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setName(text.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [text]);
+  const settled = useDebouncedValue(text.trim(), 250);
+  // Cleared at once, so a picked or erased name doesn't search again while it settles.
+  const name = text.trim() ? settled : "";
   const found = useQuery({
     ...getCrmSubjectsOptions({ query: { name, limit: 8 } }),
     enabled: name.length > 0 && !value,
@@ -99,7 +98,6 @@ export function SubjectPicker({
                 onClick={() => {
                   onChange(pickedOf(m));
                   setText("");
-                  setName("");
                 }}
               >
                 <span>{m.clientName ? `${m.name} (${m.clientName})` : m.name}</span>

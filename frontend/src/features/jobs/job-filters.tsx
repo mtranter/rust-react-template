@@ -3,8 +3,8 @@ import type { JobStatusDto } from "@/api/types.gen";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import type { JobFilters } from "./jobs-table";
 import { statusLabels } from "./labels";
 
@@ -16,14 +16,9 @@ export function JobFiltersBar({
   onChange: (filters: JobFilters) => void;
 }) {
   const clients = useQuery(getClientsOptions({ query: { limit: 100, sort: ["name"] } }));
-  const [skill, setSkill] = useState(filters.skill ?? "");
-  useEffect(() => setSkill(filters.skill ?? ""), [filters.skill]);
-  // The skill reports after a pause in typing, so each keystroke isn't a request and a history entry.
-  useEffect(() => {
-    if (skill === (filters.skill ?? "")) return;
-    const timer = setTimeout(() => onChange({ ...filters, skill: skill || undefined }), 300);
-    return () => clearTimeout(timer);
-  }, [skill, filters, onChange]);
+  const [skill, setSkill] = useDebouncedInput(filters.skill ?? "", (v) =>
+    onChange({ ...filters, skill: v || undefined }),
+  );
 
   return (
     <search className="grid gap-3 sm:grid-cols-3" aria-label="Filter jobs">
