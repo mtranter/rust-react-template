@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { isPreconditionFailed, submitErrors } from "@/lib/api-errors";
+import { errorsOf, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,10 +40,6 @@ const formFields = [
   "owner",
   "notes",
 ] as const;
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
-}
 
 const money = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 

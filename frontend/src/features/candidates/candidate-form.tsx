@@ -12,7 +12,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { submitErrors } from "@/lib/api-errors";
+import { errorsOf, submitErrors } from "@/lib/api-errors";
 import { useForm } from "@tanstack/react-form";
 import { remoteLabels, seniorityLabels, statusLabels } from "./labels";
 
@@ -85,10 +85,6 @@ export function requestOf(d: ProfileDraft): CandidateProfileRequest {
     status: d.status,
     notes: d.notes,
   };
-}
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
 }
 
 type TextName = "name" | "email" | "skills" | "location" | "salaryExpectation";

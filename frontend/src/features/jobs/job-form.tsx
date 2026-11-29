@@ -8,7 +8,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { submitErrors } from "@/lib/api-errors";
+import { errorsOf, submitErrors } from "@/lib/api-errors";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { statusLabels, workplaceLabels } from "./labels";
@@ -71,10 +71,6 @@ export function requestOf(v: JobValues): JobRequest {
     workplace: v.workplace,
     status: v.status,
   };
-}
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
 }
 
 /** Clients to pick from: the first hundred by name, which an agency's book fits in. */

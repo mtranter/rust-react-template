@@ -6,7 +6,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { submitErrors } from "@/lib/api-errors";
+import { errorsOf, submitErrors } from "@/lib/api-errors";
 import { useForm } from "@tanstack/react-form";
 import { PlusIcon, TrashIcon } from "lucide-react";
 
@@ -82,10 +82,6 @@ export function requestOf(v: ClientValues): ClientRequest {
       phone: blank(c.phone),
     })),
   };
-}
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
 }
 
 /** A client's whole details, for creating one or editing one in a dialog. */

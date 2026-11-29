@@ -26,6 +26,11 @@ export function submitErrors(error: unknown): { form: string; fields: Record<str
   };
 }
 
+/** A TanStack Form field's errors, as `FieldError` takes them. */
+export function errorsOf(errors: unknown[]): { message: string }[] {
+  return errors.map((message) => ({ message: String(message) }));
+}
+
 /** True when `formFields` covers every field the error names, so the form shows it all. */
 export function shownByForm(error: unknown, formFields: readonly string[] | undefined): boolean {
   if (!formFields || !isErrorBody(error) || !error.fields?.length) return false;

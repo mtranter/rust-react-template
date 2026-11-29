@@ -18,7 +18,7 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
-import { submitErrors } from "@/lib/api-errors";
+import { errorsOf, submitErrors } from "@/lib/api-errors";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
@@ -27,10 +27,6 @@ import { useCatalog } from "./catalog";
 import { useRoles } from "./use-roles";
 
 const formFields = ["role", "resources", "actions", "scopes"] as const;
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
-}
 
 /** Grants a role actions on resources, in scopes, all chosen from the catalog, in a dialog. */
 export function GrantAccessDialog() {

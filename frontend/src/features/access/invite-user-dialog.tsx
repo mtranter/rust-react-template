@@ -18,7 +18,7 @@ import {
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, isErrorBody, submitErrors } from "@/lib/api-errors";
+import { errorMessage, errorsOf, isErrorBody, submitErrors } from "@/lib/api-errors";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MailPlusIcon } from "lucide-react";
@@ -26,10 +26,6 @@ import { useState } from "react";
 import { useRoles } from "./use-roles";
 
 const formFields = ["email", "name", "roles"] as const;
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
-}
 
 /** Invites someone by email: the identity provider creates their account and mails them. */
 export function InviteUserDialog() {

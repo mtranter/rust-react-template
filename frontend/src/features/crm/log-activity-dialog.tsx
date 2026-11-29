@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { submitErrors } from "@/lib/api-errors";
+import { errorsOf, submitErrors } from "@/lib/api-errors";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
@@ -27,10 +27,6 @@ import { activityKindLabels } from "./labels";
 import { type PickedSubject, SubjectPicker } from "./subject-picker";
 
 const formFields = ["subject", "kind", "summary", "body", "occurredAt"] as const;
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
-}
 
 /** Logs a call, email, meeting or note, against `subject` if given, else one picked here. */
 export function LogActivityDialog({

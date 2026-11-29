@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { isPreconditionFailed, submitErrors } from "@/lib/api-errors";
+import { errorsOf, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,10 +37,6 @@ import { type PickedSubject, SubjectPicker } from "./subject-picker";
 export type TaskView = { mine: true; due: CrmDueDto } | { mine: false; done: boolean };
 
 const formFields = ["title", "notes", "dueOn", "owner", "subject"] as const;
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
-}
 
 export function TaskViewPicker({
   view,

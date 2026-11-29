@@ -12,7 +12,7 @@ import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { submitErrors } from "@/lib/api-errors";
+import { errorsOf, submitErrors } from "@/lib/api-errors";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { fromLocalInput, kindLabels, localInput } from "./labels";
@@ -60,10 +60,6 @@ export function requestOf(v: SlotValues): ScheduleInterviewRequest {
       .filter(Boolean),
     location: v.location,
   };
-}
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
 }
 
 /** Open applications to pick from, newest first. */

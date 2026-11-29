@@ -19,7 +19,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
+import { errorMessage, errorsOf, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -27,10 +27,6 @@ import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 
 const formFields = ["title", "body"] as const;
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
-}
 
 /** Edits a note's title and body in a dialog, opened from its row. */
 export function EditNoteDialog({ note }: { note: NoteResponse }) {

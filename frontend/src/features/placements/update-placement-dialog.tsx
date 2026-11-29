@@ -21,7 +21,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
+import { errorMessage, errorsOf, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -33,10 +33,6 @@ const formFields = ["startDate", "guaranteeDays", "status"] as const;
 
 function who(placement: PlacementResponse) {
   return placement.candidateName ?? "this candidate";
-}
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
 }
 
 export function UpdatePlacementDialog({ placement }: { placement: PlacementResponse }) {

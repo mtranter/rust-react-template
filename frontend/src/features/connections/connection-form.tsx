@@ -14,17 +14,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, isForbidden, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
+import {
+  errorMessage,
+  errorsOf,
+  isForbidden,
+  isPreconditionFailed,
+  submitErrors,
+} from "@/lib/api-errors";
 import { ifMatch } from "@/lib/if-match";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheckIcon, CircleXIcon, PlugIcon } from "lucide-react";
 import { useState } from "react";
 import { ConnectionStatusBadge } from "./connection-status-badge";
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
-}
 
 /**
  * One Connection: its URL and fields, its secrets (write-only: an input never shows a stored
