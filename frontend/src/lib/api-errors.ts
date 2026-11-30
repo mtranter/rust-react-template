@@ -26,6 +26,11 @@ export function submitErrors(error: unknown): { form: string; fields: Record<str
   };
 }
 
+/** A TanStack Form field's errors, as `FieldError` takes them. */
+export function errorsOf(errors: unknown[]): { message: string }[] {
+  return errors.map((message) => ({ message: String(message) }));
+}
+
 /** True when `formFields` covers every field the error names, so the form shows it all. */
 export function shownByForm(error: unknown, formFields: readonly string[] | undefined): boolean {
   if (!formFields || !isErrorBody(error) || !error.fields?.length) return false;
@@ -40,6 +45,11 @@ export function isUnavailable(error: unknown): boolean {
 /** The change carried a version the server had moved past: someone else changed it meanwhile. */
 export function isPreconditionFailed(error: unknown): boolean {
   return isErrorBody(error) && error.code === "precondition_failed";
+}
+
+/** No such resource: a stale link, or one removed meanwhile. */
+export function isNotFound(error: unknown): boolean {
+  return isErrorBody(error) && error.code === "not_found";
 }
 
 /** The caller may not do it: the server's refusal, whatever the SPA showed them. */

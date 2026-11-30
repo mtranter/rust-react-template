@@ -14,17 +14,13 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, isErrorBody, submitErrors } from "@/lib/api-errors";
+import { errorMessage, errorsOf, isErrorBody, submitErrors } from "@/lib/api-errors";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 const formFields = ["name", "description"] as const;
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
-}
 
 /** Creates a role grants can then name, in a dialog. */
 export function CreateRoleDialog() {

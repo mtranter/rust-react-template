@@ -20,8 +20,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
-import { errorMessage, isPreconditionFailed, submitErrors } from "@/lib/api-errors";
-import { ifMatch } from "@/lib/if-match";
+import { errorsOf, submitErrors } from "@/lib/api-errors";
 import { useTheme } from "@/lib/theme";
 import {
   type Theme,
@@ -31,6 +30,7 @@ import {
   previewTheme,
   themeQueryOptions,
 } from "@/lib/theming";
+import { useVersionedEdit } from "@/lib/use-versioned-edit";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -54,10 +54,6 @@ import {
 } from "./tokens";
 
 const reports = ["precondition_failed"] as const;
-
-function errorsOf(errors: unknown[]) {
-  return errors.map((message) => ({ message: String(message) }));
-}
 
 /** The organisation's theme: colours per scheme, shape, shadows and fonts, previewed live. */
 export function ThemeEditor() {
@@ -88,8 +84,10 @@ function Editor({ theme }: { theme: Theme }) {
   const queryClient = useQueryClient();
   const queryKey = themeQueryOptions().queryKey;
   const defaults = useMemo(readDefaults, []);
-  const [version, setVersion] = useState(theme.version);
-  const [changedMeanwhile, setChangedMeanwhile] = useState(false);
+  const { setVersion, changedMeanwhile, run } = useVersionedEdit({
+    initialVersion: theme.version,
+    fetchLatest: () => queryClient.fetchQuery({ ...themeQueryOptions(), staleTime: 0 }),
+  });
   const [confirmingReset, setConfirmingReset] = useState(false);
 
   const save = useMutation({
@@ -104,24 +102,8 @@ function Editor({ theme }: { theme: Theme }) {
     void queryClient.invalidateQueries({ queryKey });
   };
 
-  const reload = async () => {
-    try {
-      const latest = await queryClient.fetchQuery({ ...themeQueryOptions(), staleTime: 0 });
-      if (latest) setVersion(latest.version);
-      setChangedMeanwhile(true);
-    } catch (error) {
-      toast.add({ type: "error", title: "Couldn't reload", description: errorMessage(error) });
-    }
-  };
-
   const send = async (body: ThemeTokens) => {
-    setChangedMeanwhile(false);
-    try {
-      saved(await save.mutateAsync({ headers: ifMatch(String(version)), body }));
-    } catch (error) {
-      if (isPreconditionFailed(error)) await reload();
-      throw error;
-    }
+    saved(await run((headers) => save.mutateAsync({ headers, body })));
   };
 
   const form = useForm({

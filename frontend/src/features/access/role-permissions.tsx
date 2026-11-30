@@ -83,7 +83,7 @@ export function RolePermissions({ role }: { role: string }) {
       {capabilities.map((c) => (
         <section key={c.capability} aria-label={c.label} className="space-y-2">
           <h2 className="font-heading text-lg font-semibold">{c.label}</h2>
-          <div className="divide-y rounded-lg border">
+          <div className="divide-y rounded-lg border bg-card">
             {c.resources.map((resource) => (
               <ResourcePermissions
                 key={resource.resource}
@@ -101,7 +101,7 @@ export function RolePermissions({ role }: { role: string }) {
           <p className="text-muted-foreground text-sm">
             Their modules no longer have these, so they allow nothing. They're safe to revoke.
           </p>
-          <ul className="divide-y rounded-lg border">
+          <ul className="divide-y rounded-lg border bg-card">
             {stale.map((grant) => (
               <StaleGrant key={grant.id} grant={grant} labels={labels} />
             ))}

@@ -1,15 +1,12 @@
-import type { AuditSort, GrantSort, NoteSort, NoteSummarySort } from "@/api/types.gen";
-import { type ListSearch, validateListSearch } from "@/components/data-table";
 import {
-  type AuditFilter,
-  type GrantFilter,
-  auditChanges,
-  auditSortKeys,
-  grantSortKeys,
-  invitationStatuses,
+  validateAuditSearch,
+  validateGrantsSearch,
+  validateInvitationsSearch,
+  validateSubjectsSearch,
 } from "@/features/access";
-import { noteSummarySortKeys } from "@/features/note-search";
-import { noteSortKeys } from "@/features/notes";
+import { validateAssistantSearch } from "@/features/assistant";
+import { validateNoteSearchSearch } from "@/features/note-search";
+import { validateNotesSearch } from "@/features/notes";
 import { ThemeLoader } from "@/lib/theming";
 import {
   AccessAuditPage,
@@ -78,19 +75,13 @@ const notesRoute = createRoute({
 const notesIndexRoute = createRoute({
   getParentRoute: () => notesRoute,
   path: "/",
-  validateSearch: (search: Record<string, unknown>): ListSearch<NoteSort> =>
-    validateListSearch<NoteSort>(search, noteSortKeys),
+  validateSearch: validateNotesSearch,
   component: NotesPage,
 });
 const notesSearchRoute = createRoute({
   getParentRoute: () => notesRoute,
   path: "/search",
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { q?: string } & ListSearch<NoteSummarySort> => ({
-    q: typeof search.q === "string" && search.q ? search.q : undefined,
-    ...validateListSearch<NoteSummarySort>(search, noteSummarySortKeys),
-  }),
+  validateSearch: validateNoteSearchSearch,
   component: SearchPage,
 });
 // Where the notes list and its search were before the suite had apps.
@@ -131,9 +122,7 @@ const accessRoute = createRoute({
 const accessUsersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/access/subjects",
-  validateSearch: (search: Record<string, unknown>): { search?: string } => ({
-    search: typeof search.search === "string" && search.search ? search.search : undefined,
-  }),
+  validateSearch: validateSubjectsSearch,
   component: AccessUsersPage,
 });
 const accessRolesRoute = createRoute({
@@ -144,29 +133,19 @@ const accessRolesRoute = createRoute({
 const accessInvitationsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/access/invitations",
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { status?: (typeof invitationStatuses)[number] } => ({
-    status: invitationStatuses.find((s) => s === search.status),
-  }),
+  validateSearch: validateInvitationsSearch,
   component: AccessInvitationsPage,
 });
 const accessPermissionsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/access/permissions",
-  validateSearch: (search: Record<string, unknown>): GrantFilter & ListSearch<GrantSort> => ({
-    ...grantFilter(search),
-    ...validateListSearch<GrantSort>(search, grantSortKeys),
-  }),
+  validateSearch: validateGrantsSearch,
   component: AccessPermissionsPage,
 });
 const accessAuditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/access/audit",
-  validateSearch: (search: Record<string, unknown>): AuditFilter & ListSearch<AuditSort> => ({
-    ...auditFilter(search),
-    ...validateListSearch<AuditSort>(search, auditSortKeys),
-  }),
+  validateSearch: validateAuditSearch,
   component: AccessAuditPage,
 });
 
@@ -216,12 +195,7 @@ const appVisibilityRoute = createRoute({
 const assistantRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/assistant",
-  validateSearch: (search: Record<string, unknown>): { conversation?: string } => ({
-    conversation:
-      typeof search.conversation === "string" && search.conversation
-        ? search.conversation
-        : undefined,
-  }),
+  validateSearch: validateAssistantSearch,
   component: AssistantPage,
 });
 
@@ -249,25 +223,6 @@ const routeTree = rootRoute.addChildren([
   callbackRoute,
   signedOutRoute,
 ]);
-
-function grantFilter(search: Record<string, unknown>): GrantFilter {
-  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
-  return { role: text(search.role), resource: text(search.resource), action: text(search.action) };
-}
-
-function auditFilter(search: Record<string, unknown>): AuditFilter {
-  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
-  const day = (value: unknown) =>
-    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
-  return {
-    change: auditChanges.find((c) => c === search.change),
-    role: text(search.role),
-    actor: text(search.actor),
-    subject: text(search.subject),
-    since: day(search.since),
-    until: day(search.until),
-  };
-}
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, history });
