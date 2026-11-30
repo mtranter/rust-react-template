@@ -37,4 +37,4 @@ The `recruitment` branch (origin/recruitment, 49 commits past `main` at b5350df)
 - Repeated plumbing in the reference feature gets copied by every new module (17 copies of `errorsOf`, 8 of the 412 flow): fix it in the reference first.
 - Don't generalise "create then navigate" dialogs, filter bars or per-feature `labels.ts`: they differ enough that a wrapper costs more than it saves.
 - `shell/capabilities.ts` stays one file, because `make check-modules` reads it.
-- **ADR 0055 (proposed), drafted after the port:** modules within one Capability join each other's Published Views instead of keeping Projections of each other; Projections stay for data from other Capabilities. Ticket 0082 covers the build checks, the reference and the docs.
+- **ADR 0055 (accepted), drafted after the port:** modules within one Capability join each other's Published Views instead of keeping Projections of each other; Projections stay for data from other Capabilities. Ticket 0082 covers the build checks, the reference and the docs.

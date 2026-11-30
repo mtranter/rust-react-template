@@ -1,6 +1,6 @@
 # The Module owning a screen serves it, enriching through the Module API and sorting from its own Projection
 
-Amended by [ADR 0055](0055-modules-within-a-capability-share-data-through-published-views-not-projections.md) (proposed): a screen sorting by a sibling's columns, within one Capability, joins its Published View rather than a Projection.
+Amended by [ADR 0055](0055-modules-within-a-capability-share-data-through-published-views-not-projections.md): a screen sorting by a sibling's columns, within one Capability, joins its Published View rather than a Projection.
 
 Amends [ADR 0009](0009-the-cross-module-mechanism-follows-why-the-data-is-needed.md): a Module API call may also enrich a page already read, not only decide or validate. Builds on [ADR 0036](0036-modules-keep-event-fed-projections.md).
 

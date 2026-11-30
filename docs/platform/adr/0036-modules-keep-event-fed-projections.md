@@ -1,6 +1,6 @@
 # Modules keep their own copy of roots, fed from topics from the earliest
 
-Amended by [ADR 0055](0055-modules-within-a-capability-share-data-through-published-views-not-projections.md) (proposed): a Module doesn't project a sibling in its own Capability; it joins the sibling's Published View.
+Amended by [ADR 0055](0055-modules-within-a-capability-share-data-through-published-views-not-projections.md): a Module doesn't project a sibling in its own Capability; it joins the sibling's Published View.
 
 Amends [ADR 0010](0010-cross-module-reads-join-published-views-in-a-read-module.md): a Read Module no longer joins its providers' Published Views; it keeps its own copy of their roots, a **Projection**, fed from their Topics. Amends [ADR 0009](0009-the-cross-module-mechanism-follows-why-the-data-is-needed.md): a list by another Module's columns no longer needs a Read Module, since any Module may keep a Projection. Builds on [ADR 0033](0033-the-outbox-is-a-compacted-log.md) and [ADR 0035](0035-the-worker-copies-an-earliest-backfill-in-chunks.md), which made an `earliest` subscription cheap to add at any size.
 
