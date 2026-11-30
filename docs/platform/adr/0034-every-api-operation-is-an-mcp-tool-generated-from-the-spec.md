@@ -1,5 +1,7 @@
 # Every API operation is an MCP tool, generated from the spec
 
+Amended by [ADR 0054](0054-any-server-instance-answers-any-mcp-session.md): any server instance answers any session, and the load balancer needn't route by `Mcp-Session-Id`.
+
 AI agents should be able to do whatever the REST API offers, over MCP's streamable HTTP transport, without a custom integration, and a module author should get this for free. So the server answers MCP at `/mcp`, and every operation of the Spec is a Tool unless deliberately kept off:
 
 - **The tools are listed from the API type.** `app_web::mcp::OpenApiTools<S>` reads the operations of the `Idempotent<Endpoints>` the server serves, through poem-openapi's static `meta()` and `register(..)`. A tool's name is the operation's `operation_id`, its description the operation's summary and description, its input schema an object of the operation's arguments (path and query parameters by name, `If-Match` as `expected_version`, other headers in snake case, such as `idempotency_key`, and the request body as `body`), and its output schema the 2xx body's, with the types it names under `$defs`.
