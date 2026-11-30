@@ -1,5 +1,7 @@
 # The Module owning a screen serves it, enriching through the Module API and sorting from its own Projection
 
+Amended by [ADR 0055](0055-modules-within-a-capability-share-data-through-published-views-not-projections.md) (proposed): a screen sorting by a sibling's columns, within one Capability, joins its Published View rather than a Projection.
+
 Amends [ADR 0009](0009-the-cross-module-mechanism-follows-why-the-data-is-needed.md): a Module API call may also enrich a page already read, not only decide or validate. Builds on [ADR 0036](0036-modules-keep-event-fed-projections.md).
 
 Most roots refer to other Modules' roots: notes, jobs and anything else carry a `created_by` user. Asking for a Projection whenever a screen shows another Module's column would give every Module a copy of users. Asking for a Read Module instead would put every such screen in a few shared Modules. Both work against how the repo is built: by agents in parallel, one feature to one Module, each with the least context that is correct. A shared Module is a file every feature changes, so parallel work collides there, and an agent changing it needs every Module it serves in context.

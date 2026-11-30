@@ -1,5 +1,7 @@
 # Modules keep their own copy of roots, fed from topics from the earliest
 
+Amended by [ADR 0055](0055-modules-within-a-capability-share-data-through-published-views-not-projections.md) (proposed): a Module doesn't project a sibling in its own Capability; it joins the sibling's Published View.
+
 Amends [ADR 0010](0010-cross-module-reads-join-published-views-in-a-read-module.md): a Read Module no longer joins its providers' Published Views; it keeps its own copy of their roots, a **Projection**, fed from their Topics. Amends [ADR 0009](0009-the-cross-module-mechanism-follows-why-the-data-is-needed.md): a list by another Module's columns no longer needs a Read Module, since any Module may keep a Projection. Builds on [ADR 0033](0033-the-outbox-is-a-compacted-log.md) and [ADR 0035](0035-the-worker-copies-an-earliest-backfill-in-chunks.md), which made an `earliest` subscription cheap to add at any size.
 
 ADR 0010 joined the providers' views in one query: always consistent, no lag. But it ties the Read Module to the providers' database. A provider lifted into its own service takes its views with it, and its readers break. The query can only use the indexes the provider chose for its own tables, and a search shape the provider doesn't want (trigram, `tsvector`, a denormalised author name) has nowhere to live. Every Topic already carries each root's whole state (ADR 0012), and the compacted Outbox holds every key's latest one, so a reader can build the copy it needs from the events alone, however long after the provider shipped.
