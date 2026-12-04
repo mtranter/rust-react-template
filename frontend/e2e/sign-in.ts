@@ -112,6 +112,7 @@ try {
     await found.hover();
     await page.keyboard.press("Enter");
     await page.waitForURL((url) => url.pathname.startsWith(search.path));
+    await page.goto(`${app}/access/subjects`);
   }
 
   // Inviting goes through the server's Cognito adapter to the stand-in, and lists them pending.
@@ -241,7 +242,7 @@ try {
   assert.deepEqual(errors, []);
   passed = true;
   console.log(
-    `e2e: signed in, loaded /access with the token, invited someone, ${fake ? "connected an integration and tested it OK, " : ""}saved a theme that restyled the app for a visitor too and reset it, signed out and stayed signed out`,
+    `e2e: signed in, loaded /access with the token, ${search ? `went to "${search.title}" from the action bar, ` : ""}invited someone, ${fake ? "connected an integration and tested it OK, " : ""}saved a theme that restyled the app for a visitor too and reset it, signed out and stayed signed out`,
   );
 } finally {
   await browser.close();

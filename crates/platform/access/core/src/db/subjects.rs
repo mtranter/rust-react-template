@@ -74,10 +74,10 @@ fn push_known(
     .push("::text[])) AS k LEFT JOIN access.subject s ON s.subject = k.subject) AS known")
     .push(" WHERE TRUE");
     push_scope::<SubjectColumns>(sql, Clause::And, rows);
-    if let Some(search) = filter.search.as_deref().map(str::trim)
-        && !search.is_empty()
+    if let Some(text) = Option::as_deref(&filter.search).map(str::trim)
+        && !text.is_empty()
     {
-        let pattern = format!("%{}%", escape_like(search));
+        let pattern = format!("%{}%", escape_like(text));
         sql.push(" AND (subject ILIKE ")
             .push_bind(pattern.clone())
             .push(" OR name ILIKE ")

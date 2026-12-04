@@ -40,3 +40,12 @@ ADR 0058: `⌘K` lets a user jump to any record they may see, across apps. One o
 - [ ] Query embedding takes under 20 ms on CPU (benchmarked, not asserted in CI).
 - [ ] e2e: `⌘K`, type, Enter lands on the record.
 - [ ] `make check` passes.
+
+## Notes for 0083 and 0084
+
+- **Mappers live beside the topic, not in events.** `SearchMapper` is in its own pure crate, `app-search`, and a Module opts in by mapping a Topic it already publishes. Nothing is published for search. So a root with no Topic (today the `access` subject) can't be found yet; it needs a Topic of its own first, for its own reasons. `GraphMapper` should follow the same rule.
+- **Mappers are registered in the server** (`search_sources` in `crates/server/src/modules.rs`), each with its own queue, so the search Module depends on no `-api` crate.
+- **Scope travels as the owning policy's resource, action and attributes**, copied onto the entry, so the search Module checks the caller's plan against them in SQL without knowing the owner's rules. Hidden apps come from the ui-settings Topic, copied the same way.
+- **`related` ids** let one entry be found by another's title (a note by its author's name) and keep it current when that title changes.
+- **pg_trgm's default `word_similarity_threshold` (0.6) misses typos** like "piplene" (0.375). The query sets it to about 0.35 for its transaction.
+- **A GiST `gist_trgm_ops(siglen=256)` index with `ORDER BY q <<-> text LIMIT 50` measured under 10 ms at 100k entries**, against about 67 ms for GIN when scoring every match. Prefer it if the 100k check fails on a slower machine.

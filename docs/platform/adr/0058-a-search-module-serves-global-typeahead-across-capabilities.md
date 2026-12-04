@@ -1,6 +1,6 @@
 # A search Module serves global typeahead across Capabilities
 
-Status: proposed (ticket 0086 builds it). Its own feature, separate from the Instance Graph ([ADR 0057](0057-a-knowledge-module-keeps-an-instance-graph-fed-by-events.md)), but it uses the same per-Module mappers and scope rule. Lives in the shell's global action bar ([ADR 0046](0046-the-spa-is-a-suite-of-apps-in-one-shell-each-with-a-few-areas.md)).
+Status: accepted (built by ticket 0086). Its own feature, separate from the Instance Graph ([ADR 0057](0057-a-knowledge-module-keeps-an-instance-graph-fed-by-events.md)), but it uses the same per-Module mappers and scope rule. Lives in the shell's global action bar ([ADR 0046](0046-the-spa-is-a-suite-of-apps-in-one-shell-each-with-a-few-areas.md)).
 
 A user typing into the action bar wants to jump to a record, in any app they can use, in a few keystrokes. That is typeahead: a handful of best matches per keystroke, in tens of milliseconds. It is not a search screen. There is no pagination, filtering or sorting; a Module's own list screen does that.
 

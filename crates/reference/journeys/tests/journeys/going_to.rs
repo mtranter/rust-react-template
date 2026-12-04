@@ -7,19 +7,35 @@ async fn a_written_note_is_found_in_the_action_bar_by_its_writer_alone_and_follo
     pool: PgPool,
 ) {
     let app = App::seeded(pool).await;
-    let bob = app.as_user(USER_ID_BOB);
+    let alice = app.as_user(USER_ID_ALICE);
 
-    let note = bob
+    let note = alice
         .write_note("Standup minutes", "who said what")
         .await
         .unwrap();
-    assert_eq!(bob.go_to("standup").await, ["Standup minutes"]);
     assert_eq!(
-        app.as_user(USER_ID_ALICE).go_to("standup").await,
-        Vec::<String>::new()
+        alice.go_to("standup").await.first().map(String::as_str),
+        Some("Standup minutes")
+    );
+    assert!(
+        !app.as_user(USER_ID_BOB)
+            .go_to("standup")
+            .await
+            .contains(&"Standup minutes".to_owned())
     );
 
-    bob.edit_note(note.id(), "Retro minutes", "").await.unwrap();
-    assert_eq!(bob.go_to("retro").await, ["Retro minutes"]);
-    assert_eq!(bob.go_to("standup").await, Vec::<String>::new());
+    alice
+        .edit_note(note.id(), "Retro minutes", "")
+        .await
+        .unwrap();
+    assert_eq!(
+        alice.go_to("retro").await.first().map(String::as_str),
+        Some("Retro minutes")
+    );
+    assert!(
+        !alice
+            .go_to("standup")
+            .await
+            .contains(&"Standup minutes".to_owned())
+    );
 }

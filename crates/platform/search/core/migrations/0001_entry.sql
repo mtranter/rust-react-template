@@ -54,7 +54,7 @@ CREATE INDEX entry_related_idx ON search.entry USING gin (related);
 CREATE INDEX entry_unembedded_idx ON search.entry (id)
     WHERE embedded_hash IS NULL OR embedded_hash <> text_hash;
 
--- The Apps the org hides (ADR 0052), from `ui_settings.app_visibility.v1`:
+-- The Apps the org hides (ADR 0052), from the ui-settings Module's app visibility Topic:
 -- their entries are found by no one.
 CREATE TABLE search.hidden_apps (
     key    text   PRIMARY KEY,

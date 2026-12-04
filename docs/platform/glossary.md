@@ -80,6 +80,12 @@ A Module that owns no source data and enforces no business rules: it answers que
 A Module's own copy of Aggregate Roots, kept in its own tables from their Topics by Subscriptions starting from `earliest`: usually another Module's roots, to list or search by their columns, or its own in a shape its Aggregate's tables can't serve. Any Module may keep one; a Read Module is one that keeps nothing else. Common code applies each Event only when it is newer than the copy and keeps a tombstone for a removed root; the Module writes only its rows. It **catches up** once every Event its Topics held when its Subscriptions were registered, relayed by then or not, is delivered and handled. A rebuilt copy is a new **Generation** (new tables, new queues), served once it catches up; until any has, a read served from it answers that it is unavailable.
 _Avoid_: Cache, replica
 
+**Search Entry**:
+One row in the `search` Module's projection for a record worth jumping to from the Action Bar: a title, keywords, a scope, an app and a route, mapped from a Topic's entity by the owning Module's `SearchMapper`. Never long text.
+
+**Action Bar**:
+The shell's Go to dialog (⌘K): the apps' areas, the shell's actions, and the Search Entries the caller may see.
+
 **Read Model**:
 A shape assembled for reading, such as a note with its author's name, rather than an Aggregate. It is never saved and protects no invariants.
 
