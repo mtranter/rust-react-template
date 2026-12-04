@@ -20,7 +20,9 @@ ADR 0057: a platform Read Module projects every declared Concept's events into n
 - `make new-module` → `crates/platform/knowledge`; migrations for `knowledge.node` and `knowledge.edge` with scope column and indexes.
 - A `GraphMapper` trait in `common` (pure); mappers in `notes-api` and `users-api`.
 - Subscriptions per Topic, version-guarded, backfilled (ADR 0035); purge events remove nodes.
-- Operations `find_entities`, `get_entity`, `get_neighbours`, `find_paths`, depth and fan-out bounded, scope pushed in SQL.
+- Operations `find_entities`, `get_entity`, `get_neighbours`, `find_paths`, scope pushed in SQL, all through a `GraphStore` trait with a Postgres implementation.
+- Composite indexes `edge(src, relation, dst)` and `edge(dst, relation, src)`.
+- Bounds: depth ≤ 3, per-step fan-out cap, hubs returned but not expanded (`hub: true`), bidirectional `find_paths`, a statement timeout; caps and timeouts return partial results with `truncated: true`.
 - `make check-graph` reports Concepts with no mapper.
 - `events-and-projections` skill: how to add a mapper.
 
@@ -29,5 +31,7 @@ ADR 0057: a platform Read Module projects every declared Concept's events into n
 - [ ] Creating a note shows a `Note -authored_by-> User` edge after one worker run.
 - [ ] A user who can't see a note gets neither it nor paths through it (test through the endpoints, ADR 0004).
 - [ ] `get_neighbours` and `find_paths` use indexes (asserted) and refuse depth > 3.
+- [ ] A hub is returned with `hub: true` and not expanded; a capped or timed-out query returns `truncated: true` with partial results.
+- [ ] The operations depend only on `GraphStore`, not on SQL directly.
 - [ ] A journey covers note → graph → MCP tool.
 - [ ] `make check` passes.

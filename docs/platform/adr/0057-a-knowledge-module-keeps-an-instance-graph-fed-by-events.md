@@ -11,7 +11,13 @@ The Domain Graph says what a Note and a User are. An agent answering "what has t
 
 **It is fed by events, like any Projection.** It subscribes to the Topics of every Concept in the Domain Graph. Each owning Module supplies, in its `-api` crate, a pure mapper from its Published Record to nodes and edges, so the knowledge Module never depends on a core. Version guards (ADR 0013, 0016) keep it ordered, and the earliest backfill (ADR 0035) builds it from scratch. A Concept with no mapper is not in the graph, and `make check-graph` lists it.
 
-**Postgres only.** Neighbours and paths are recursive CTEs over indexed `edge(src, relation)` and `edge(dst, relation)`, bounded by depth and fan-out. No graph database, keeping the one artifact (ADR 0005).
+**Postgres first, behind a `GraphStore` trait.** The operations call a `GraphStore` trait in the knowledge Module, and its only implementation is Postgres: recursive CTEs over composite indexes `edge(src, relation, dst)` and `edge(dst, relation, src)`, so each step is index-only. No graph database, keeping the one artifact (ADR 0005). Recursive CTEs will stop scaling at some size, worst for path finding and through hubs. When they do, an in-memory store (`petgraph`, rebuilt from the tables and fed by events) or a graph database fed as another Projection replaces the implementation, under its own ADR, without changing operations, tools or the scope rule.
+
+**Bounds are part of the contract, from the first version.**
+- Depth at most 3, and a fan-out cap per step.
+- Hubs, nodes with more edges than a threshold, are returned but not expanded, and marked `hub: true`.
+- `find_paths` searches from both ends and meets in the middle.
+- Every graph query runs under a statement timeout. On timeout or a cap, the operation returns what it found with `truncated: true` rather than failing, so agents learn to narrow the question.
 
 **Operations, so MCP tools for free:** `describe_domain` (ADR 0056), `find_entities` (by concept and label text), `get_entity`, `get_neighbours` (relation filter, depth up to 3) and `find_paths` (between two nodes, bounded). Summaries are written for agents.
 
