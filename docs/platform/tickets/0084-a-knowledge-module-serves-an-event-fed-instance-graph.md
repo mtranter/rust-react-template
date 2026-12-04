@@ -18,7 +18,7 @@ ADR 0057: a platform Read Module projects every declared Concept's events into n
 ## Proposed approach
 
 - `make new-module` → `crates/platform/knowledge`; migrations for `knowledge.node` and `knowledge.edge` with scope column and indexes.
-- A `GraphMapper` trait in `common` (pure); mappers in `notes-api` and `users-api`.
+- A `GraphMapper` trait in `common` (pure), beside 0086's `SearchMapper` and reusing its patterns; mappers in `notes-api` and `users-api`.
 - Subscriptions per Topic, version-guarded, backfilled (ADR 0035); purge events remove nodes.
 - Operations `find_entities`, `get_entity`, `get_neighbours`, `find_paths`, scope pushed in SQL, all through a `GraphStore` trait with a Postgres implementation.
 - Composite indexes `edge(src, relation, dst)` and `edge(dst, relation, src)`.

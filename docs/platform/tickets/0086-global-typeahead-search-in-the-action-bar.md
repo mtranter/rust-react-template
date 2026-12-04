@@ -5,7 +5,7 @@ status: needs-triage
 priority: P2
 size: L
 blocked_by: []
-blocks: []
+blocks: [0083, 0085]
 source: Conversation 2026-12-04, ADR 0058 (proposed)
 ---
 
@@ -18,13 +18,14 @@ ADR 0058: `⌘K` lets a user jump to any record they may see, across apps. One o
 ## Proposed approach
 
 - `crates/platform/search` with `search.entry`, a `pg_trgm` GIN index and a `tsvector`.
-- A `SearchMapper` trait in `common` (pure; if 0084 lands first, sit beside `GraphMapper`); mappers in `notes-api` and `users-api`.
+- A `SearchMapper` trait in `common` (pure; the first per-Module mapper, which 0084's `GraphMapper` will sit beside); mappers in `notes-api` and `users-api`.
 - Subscriptions per Topic, version-guarded, backfilled; purge removes entries.
 - Embeddings, always on: an `embedder` crate in `common` wrapping `fastembed` with quantized `bge-small-en-v1.5` (384 dims), loaded once per process from a pinned local cache baked into the image; `pgvector` in compose, the image and the test template DB; `embedding vector(384)`, `model`, `text_hash` on `search.entry` with an HNSW index.
 - The worker embeds in batches, skipping unchanged text hashes; the server embeds the query.
 - Ranking, in one query: exact then prefix matches on the title first, then reciprocal rank fusion (k = 60) of three rankings (trigram similarity, `ts_rank_cd` over the `tsvector`, and vector distance), then recency. Queries under 4 characters skip the vector ranking. No BM25: entries are a few words, so its term weighting adds little over `ts_rank_cd`, and Postgres needs an extension for it.
 - `search_everything(q)`: 2 characters minimum, 5 per concept, 20 in all, scope and app visibility in SQL.
 - Frontend: action bar in the shell, debounced, stale responses cancelled, keyboard navigable, grouped, Enter navigates.
+- Record what the mappers, the Projection and the scope rule taught, for 0083 and 0084 to build on (in the ticket's notes or ADR 0058).
 - `make generate`; docs in `crates/AGENTS.md`, `frontend/AGENTS.md`, the `events-and-projections` skill and the glossary.
 
 ## Acceptance criteria

@@ -4,7 +4,7 @@ name: Capabilities declare a Domain Graph that the build generates, checks and s
 status: needs-triage
 priority: P2
 size: M
-blocked_by: []
+blocked_by: [0086]
 blocks: [0084]
 source: Conversation 2026-12-04, ADR 0056 (proposed)
 ---
@@ -14,6 +14,8 @@ source: Conversation 2026-12-04, ADR 0056 (proposed)
 ## Description
 
 ADR 0056 gives agents a machine-readable map of the domain. Build the declaration, generator, check and `describe_domain` operation.
+
+Comes after 0086, so the ontology is shaped by what the search Module's mappers and scope rule needed in practice; revisit ADR 0056 with those learnings before building.
 
 ## Proposed approach
 
