@@ -159,6 +159,18 @@ async fn build(template: &Template, database: &str) {
         .connect_with(server().database(database))
         .await
         .expect("connect to the template database");
+    // Extensions need a superuser, which a migration in production may not
+    // be; there, they are created when the database is provisioned.
+    for extension in ["pg_trgm", "vector"] {
+        sqlx::query(AssertSqlSafe(format!(
+            "create extension if not exists {extension}"
+        )))
+        .execute(&pool)
+        .await
+        .unwrap_or_else(|e| {
+            panic!("create extension {extension} (is the compose Postgres pgvector's image?): {e}")
+        });
+    }
     (template.build)(pool.clone()).await;
     // A database can't be copied while anyone is connected to it.
     pool.close().await;
