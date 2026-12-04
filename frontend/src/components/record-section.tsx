@@ -53,7 +53,7 @@ export function RecordSummary({ items }: { items: [label: string, value: ReactNo
 
 /**
  * A record page's body: the work on it in the main column, on the page's own surface; what
- * supports it (notes, follow-ups) in a tinted side panel, so the two read as different in kind.
+ * supports it (comments, follow-ups) in a tinted side panel, so the two read as different in kind.
  * On a narrow screen the panel comes first: what is due shouldn't sit below the whole history.
  */
 export function RecordLayout({ main, side }: { main: ReactNode; side: ReactNode }) {

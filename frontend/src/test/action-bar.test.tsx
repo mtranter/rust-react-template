@@ -109,7 +109,7 @@ test("a failed search says so and keeps the shell's actions", async () => {
 
   await user.keyboard("{Control>}k{/Control}");
   const dialog = await screen.findByRole("dialog");
-  await user.type(within(dialog).getByRole("combobox"), "users");
+  await user.type(within(dialog).getByRole("combobox"), "user");
 
   expect(await within(dialog).findByText("Records couldn't be searched.")).toBeInTheDocument();
   expect(within(dialog).getByRole("option", { name: "Users" })).toBeInTheDocument();
