@@ -17,7 +17,7 @@ The Domain Graph says what a Note and a User are. An agent answering "what has t
 
 **It never widens what anyone may see.** Each node carries the owning Module's row scope as a column, set by the mapper from the same facts the owner's `rows(..)` filter uses, and every query pushes the caller's scope in SQL. A node the caller can't see is neither returned nor traversed through. The assistant calls these as its user (ADR 0045). Retention flows through: a purge or anonymise event removes or redacts the node and its edges.
 
-**Inferred edges are opt-in and kept apart (ticket 0085).** A Job (ADR 0043) may embed node labels with `pgvector` for semantic `find_entities`, and may have an LLM extract relations from free text. Those edges have `origin = inferred`, a confidence and the source they came from. They are never used to decide, and tools return them only when asked.
+**Inferred edges are opt-in and kept apart (ticket 0085).** A Job (ADR 0043) may embed node labels with the same local model as search (ADR 0058: `fastembed`, quantized `bge-small-en-v1.5`, `pgvector`) for semantic `find_entities`, and may have an LLM extract relations from free text. Those edges have `origin = inferred`, a confidence and the source they came from. They are never used to decide, and tools return them only when asked.
 
 ## Considered options
 

@@ -12,7 +12,7 @@ A user typing into the action bar wants to jump to a record, in any app they can
 
 **Scope is pushed in SQL before ranking** (ADR 0040), and entries are limited to apps the user may use (ADR 0047). A hidden record never appears and never affects the result.
 
-**Embeddings are not on the keystroke path.** Calling a model per keystroke is too slow and costly for typeahead, and trigrams handle typos and partial words well. If the optional embeddings pipeline exists (ticket 0085), entries may carry a precomputed vector, and the bar may offer a "search by meaning" result after the user pauses. That is an extra, not the core.
+**Hybrid ranking with local embeddings.** Entries carry a `pgvector` embedding (384 dimensions, HNSW index) from `bge-small-en-v1.5`, quantized, run in-process by `fastembed` (ONNX Runtime) on CPU. No outside provider, no Connection, no feature flag: it is always on. The worker embeds entries, skipping those whose text hash is unchanged. The server embeds the query (a few ms on one core) and fuses trigram and vector rankings with reciprocal rank fusion in one SQL query. Model files are baked into the image with the version pinned (ADR 0026) and loaded from a local cache, never downloaded at runtime. Each row records the model, so changing it means re-indexing, not a migration.
 
 **Frontend:** a `⌘K` action bar in the shell, debounced (~150 ms), with stale responses cancelled, results grouped by concept, keyboard navigation, and Enter going to the entry's `route`. Static actions (navigate to an app, sign out) are mixed in on the client.
 
@@ -21,11 +21,13 @@ A user typing into the action bar wants to jump to a record, in any app they can
 - **Rows in the Instance Graph.** Reuses its tables, but typeahead needs its own narrow, heavily indexed shape and must not wait on graph backfills. Kept separate; they share mappers and patterns, not tables.
 - **Fan out to each Module's list operation.** No new store, but N calls per keystroke, ranking that can't be compared across Modules, and latency set by the slowest one.
 - **A search engine (Meilisearch, OpenSearch).** Better relevance tuning, but another service to run and keep in sync, against ADR 0005. Postgres trigrams are enough at template scale.
-- **Embedding-first search.** Good recall for vague queries, poor for "type the first letters of a name", and too slow to run on every keystroke.
+- **Embedding-only search.** Good recall for vague queries, poor for "type the first letters of a name". Fused with trigrams instead.
+- **A hosted embeddings API.** Better models, but a network call per keystroke, cost, and data leaving the deployment. A small local model is fast enough on CPU.
 
 ## Consequences
 
 - Each Module that wants to appear in the bar writes one mapper and a test; `notes` and `users` show how.
 - Search lags writes the way any Projection does. That's acceptable for jumping to a record, and the owning screen is always current.
 - `note-search` stays as the example of a Module searching its own data in depth.
+- Every process loading the model costs ~100 to 300 MB of memory, and the image and build carry ONNX Runtime.
 - The glossary gains Search Entry and Action Bar.
