@@ -1,7 +1,7 @@
 ---
 id: 0083
 name: Capabilities declare a Domain Graph that the build generates, checks and serves
-status: needs-triage
+status: done
 priority: P2
 size: M
 blocked_by: [0086]
@@ -29,8 +29,8 @@ Comes after 0086, so the ontology is shaped by what the search Module's mappers 
 
 ## Acceptance criteria
 
-- [ ] `make check-graph` fails on a stale file, an unknown relation target, a missing glossary term, or an undeclared Topic.
-- [ ] It fails on a `via` field missing from the Published Record or not a `Uuid`/`Option<Uuid>`, and on a relation to a Capability whose `-api` the Module doesn't depend on.
-- [ ] The generated graph shows each relation's `inverse` on the target Concept.
-- [ ] `describe_domain` is listed by `/mcp` and returns the graph.
-- [ ] `make check` passes.
+- [x] `make check-graph` fails on a stale file, an unknown relation target, a missing glossary term, or an undeclared Topic.
+- [x] It fails on a `via` field missing from the Published Record or not a `Uuid`/`Option<Uuid>`, and on a relation to a Capability whose `-api` the Module doesn't depend on.
+- [x] The generated graph shows each relation's `inverse` on the target Concept.
+- [x] `describe_domain` is listed by `/mcp` and returns the graph.
+- [x] `make check` passes.
