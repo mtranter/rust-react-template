@@ -184,6 +184,7 @@ const TOOLS: &[&str] = &[
     "update_theme",
     "get_app_visibility",
     "update_app_visibility",
+    "search_everything",
     "register_user",
     "list_users",
     "get_me",

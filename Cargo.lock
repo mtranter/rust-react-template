@@ -4242,6 +4242,7 @@ dependencies = [
  "notes-api",
  "poem",
  "reqwest 0.12.28",
+ "search",
  "serde",
  "serde_json",
  "server",

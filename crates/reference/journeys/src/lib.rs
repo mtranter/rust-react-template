@@ -23,6 +23,7 @@ impl Composition for Reference {
         users::UsersEndpoints,
         notes::NotesEndpoints,
         note_search::NoteSearchEndpoints,
+        search::SearchEndpoints,
     );
 
     fn modules() -> Vec<Module> {
@@ -33,8 +34,16 @@ impl Composition for Reference {
             users::module(access::assignments),
             notes::module(users::directory, connections::clients),
             note_search::module(),
+            search::module(search_sources),
         ]
     }
+}
+
+/// What the action bar finds, as the template's server lists it (ADR 0058).
+fn search_sources() -> search::Sources {
+    search::Sources::new()
+        .from::<users_api::search::UserSearch>("search.users")
+        .from::<notes_api::search::NoteSearch>("search.notes")
 }
 
 /// Stands in for Bedrock, which no journey calls, doing as the user's words direct: words that

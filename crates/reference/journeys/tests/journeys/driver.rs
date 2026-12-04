@@ -573,6 +573,23 @@ impl Session<'_> {
             .await
     }
 
+    /// The action bar's titles for `q`, best first, once the worker has delivered what was
+    /// announced.
+    pub async fn go_to(&self, q: &str) -> Vec<String> {
+        self.app.run_pending_events().await;
+        let found: Outcome<serde_json::Value> = self
+            .signed(self.app.api.get("/api/search"))
+            .query("q", q)
+            .send()
+            .await;
+        found.expect("searching never fails")["entries"]
+            .as_array()
+            .expect("entries")
+            .iter()
+            .map(|e| e["title"].as_str().expect("a title").to_owned())
+            .collect()
+    }
+
     pub async fn share_note(&self, id: impl Display) -> Outcome<NoteJson> {
         self.signed(self.app.api.post(format!("/api/notes/{id}/share")))
             .send()

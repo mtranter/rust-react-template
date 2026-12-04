@@ -21,6 +21,9 @@ server.workspace = true
 users.workspace = true
 notes.workspace = true
 note-search.workspace = true
+notes-api.workspace = true
+search.workspace = true
+users-api.workspace = true
 
 [dev-dependencies]
 access-api.workspace = true
