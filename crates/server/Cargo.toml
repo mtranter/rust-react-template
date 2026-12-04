@@ -29,6 +29,10 @@ name = "worker"
 path = "src/bin/worker.rs"
 
 [[bin]]
+name = "domain-graph"
+path = "src/bin/domain-graph.rs"
+
+[[bin]]
 name = "seed"
 path = "src/bin/seed.rs"
 required-features = ["seed"]
@@ -42,6 +46,8 @@ name = "worker_bin"
 path = "tests/worker_bin.rs"
 
 [dependencies]
+app-events.workspace = true
+saphyr.workspace = true
 access.workspace = true
 assistant.workspace = true
 connections.workspace = true

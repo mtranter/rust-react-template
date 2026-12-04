@@ -24,6 +24,8 @@ pub trait Topic: Send + Sync + 'static {
     /// compaction deletes older ones, but never a key's latest event.
     const RETENTION: TimeDelta;
     /// Every event type, one per variant of [`Event`](Self::Event).
+    /// Its entity's path, `crate::module::Type`: the Published Record (ADR 0056).
+    const ENTITY: &'static str;
     const TYPES: &'static [&'static str];
     /// The root's state, every property but the audit ones.
     type Entity: Serialize + DeserializeOwned + Debug + Clone + PartialEq + Send + Sync + 'static;
@@ -47,6 +49,10 @@ pub trait Topic: Send + Sync + 'static {
 pub struct PublishedTopic {
     pub name: &'static str,
     pub retention: TimeDelta,
+    /// Its event types, for the Domain Graph (ADR 0056).
+    pub types: &'static [&'static str],
+    /// Its entity's Rust type, the Published Record a Relation's `via` names a field of.
+    pub entity: &'static str,
 }
 
 impl PublishedTopic {
@@ -54,6 +60,8 @@ impl PublishedTopic {
         Self {
             name: T::NAME,
             retention: T::RETENTION,
+            types: T::TYPES,
+            entity: T::ENTITY,
         }
     }
 }
@@ -254,6 +262,7 @@ macro_rules! topic {
             const SOURCE: &'static str = $source;
             const RETENTION: $crate::TimeDelta = $retention;
             const TYPES: &'static [&'static str] = &[$($type),+];
+            const ENTITY: &'static str = concat!(module_path!(), "::", stringify!($entity));
             type Entity = $entity;
             type Event = $event;
 

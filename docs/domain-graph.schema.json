@@ -1,13 +1,7 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "domain-graph.schema.json",
-  "title": "Domain Graph",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "Each registered Capability's Concepts and the Relations between them (ADR 0056).",
-  "type": "object",
-  "required": [
-    "capabilities",
-    "concepts"
-  ],
   "properties": {
     "$schema": {
       "type": "string"
@@ -16,16 +10,15 @@
       "type": "string"
     },
     "capabilities": {
-      "type": "array",
       "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "label",
-          "modules",
-          "concepts"
-        ],
         "properties": {
+          "concepts": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9-]*/[A-Z][A-Za-z0-9]*$",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -33,180 +26,185 @@
             "type": "string"
           },
           "modules": {
-            "type": "array",
             "items": {
               "type": "string"
-            }
-          },
-          "concepts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/conceptId"
-            }
+            },
+            "type": "array"
           }
-        }
-      }
+        },
+        "required": [
+          "id",
+          "label",
+          "modules",
+          "concepts"
+        ],
+        "type": "object"
+      },
+      "type": "array"
     },
     "concepts": {
-      "type": "array",
       "items": {
-        "$ref": "#/$defs/concept"
-      }
-    }
-  },
-  "$defs": {
-    "conceptId": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9-]*/[A-Z][A-Za-z0-9]*$"
-    },
-    "concept": {
-      "type": "object",
-      "required": [
-        "id",
-        "name",
-        "capability",
-        "module",
-        "aggregate",
-        "glossary",
-        "topic",
-        "operations",
-        "relations",
-        "inverses"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/conceptId"
-        },
-        "name": {
-          "type": "string"
-        },
-        "capability": {
-          "type": "string"
-        },
-        "module": {
-          "type": "string",
-          "description": "The Module that owns it."
-        },
-        "aggregate": {
-          "type": "boolean",
-          "description": "An Aggregate Root with a Topic."
-        },
-        "description": {
-          "type": "string"
-        },
-        "glossary": {
-          "type": "object",
-          "properties": {
-            "term": {
+        "properties": {
+          "adrs": {
+            "items": {
               "type": "string"
             },
-            "source": {
-              "type": "string"
-            }
-          }
-        },
-        "topic": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "properties": {
-            "name": {
-              "type": "string"
-            },
-            "entity": {
-              "type": "string",
-              "description": "Its Published Record's type."
-            },
-            "eventTypes": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          }
-        },
-        "operations": {
-          "type": "array",
-          "items": {
+            "type": "array"
+          },
+          "aggregate": {
+            "description": "An Aggregate Root with a Topic.",
+            "type": "boolean"
+          },
+          "capability": {
             "type": "string"
           },
-          "description": "Operation ids (MCP tool names) whose request or response carries it."
-        },
-        "adrs": {
-          "type": "array",
-          "items": {
+          "description": {
             "type": "string"
-          }
-        },
-        "relations": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": [
-              "name",
-              "to",
-              "via",
-              "cardinality",
-              "inverse"
-            ],
+          },
+          "glossary": {
             "properties": {
-              "name": {
-                "type": "string"
-              },
-              "to": {
-                "$ref": "#/$defs/conceptId"
-              },
-              "via": {
-                "type": "string",
-                "description": "The Published Record's field holding the target's id."
-              },
-              "cardinality": {
-                "enum": [
-                  "many-to-one",
-                  "one-to-one"
+              "source": {
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
-              "optional": {
-                "type": "boolean"
-              },
-              "inverse": {
+              "term": {
                 "type": "string"
               }
-            }
-          }
-        },
-        "inverses": {
-          "type": "array",
-          "description": "Relations other Concepts declare to this one, read from its side.",
-          "items": {
-            "type": "object",
-            "required": [
-              "name",
-              "from",
-              "relation",
-              "cardinality"
-            ],
+            },
+            "type": "object"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]*/[A-Z][A-Za-z0-9]*$",
+            "type": "string"
+          },
+          "inverses": {
+            "description": "Relations other Concepts declare to this one, read from its side.",
+            "items": {
+              "properties": {
+                "cardinality": {
+                  "enum": [
+                    "many-to-one",
+                    "one-to-one"
+                  ]
+                },
+                "from": {
+                  "pattern": "^[a-z][a-z0-9-]*/[A-Z][A-Za-z0-9]*$",
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "relation": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "from",
+                "relation",
+                "cardinality"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "module": {
+            "description": "The Module that owns it.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "operations": {
+            "description": "Operation ids (MCP tool names) whose request or response carries it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "relations": {
+            "items": {
+              "properties": {
+                "cardinality": {
+                  "enum": [
+                    "many-to-one",
+                    "one-to-one"
+                  ]
+                },
+                "inverse": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "optional": {
+                  "type": "boolean"
+                },
+                "to": {
+                  "pattern": "^[a-z][a-z0-9-]*/[A-Z][A-Za-z0-9]*$",
+                  "type": "string"
+                },
+                "via": {
+                  "description": "The Published Record's field holding the target's id.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "to",
+                "via",
+                "cardinality",
+                "inverse"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "topic": {
             "properties": {
+              "entity": {
+                "description": "Its Published Record's type.",
+                "type": "string"
+              },
+              "eventTypes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "name": {
                 "type": "string"
-              },
-              "from": {
-                "$ref": "#/$defs/conceptId"
-              },
-              "relation": {
-                "type": "string"
-              },
-              "cardinality": {
-                "enum": [
-                  "many-to-one",
-                  "one-to-one"
-                ]
               }
-            }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
           }
-        }
-      }
+        },
+        "required": [
+          "id",
+          "name",
+          "capability",
+          "module",
+          "aggregate",
+          "glossary",
+          "topic",
+          "operations",
+          "relations",
+          "inverses"
+        ],
+        "type": "object"
+      },
+      "type": "array"
     }
-  }
+  },
+  "required": [
+    "capabilities",
+    "concepts"
+  ],
+  "title": "Domain Graph",
+  "type": "object"
 }

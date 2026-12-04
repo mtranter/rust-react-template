@@ -5,6 +5,7 @@
 
 mod app;
 pub mod config;
+mod domain;
 mod exempt;
 mod modules;
 mod shutdown;
@@ -13,6 +14,7 @@ pub mod telemetry;
 mod tools;
 
 pub use app::build_app;
+pub use domain::DomainEndpoints;
 pub use exempt::{PUBLIC, SIGNED_IN};
 pub use modules::Registered;
 pub use shutdown::shutdown_signal;

@@ -160,6 +160,7 @@ fn with_params(path: &str) -> String {
 /// The MCP surface, so a change to it shows in a diff: every operation's id
 /// but those `REST_ONLY`. `make new-module` adds a new module's here.
 const TOOLS: &[&str] = &[
+    "describe_domain",
     "list_grants",
     "grant_access",
     "grant_access_in_bulk",

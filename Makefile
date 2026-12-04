@@ -69,7 +69,7 @@ frontend/src/api: frontend/openapi.json frontend/openapi-ts.config.ts frontend/n
 # ---------------------------------------------------------------------------
 .PHONY: help setup dev dev-observability generate watch-api migrate seed prepare new-module typecheck lint-frontend check build \
         check-backend check-frontend check-changed check-quick check-spec screens e2e \
-        build-backend-dev build-frontend db-up redis-up db-down db-reset db-wait fmt clippy deny check-sql check-deps check-modules test test-backend \
+        build-backend-dev build-frontend db-up redis-up db-down db-reset db-wait fmt clippy deny check-sql check-deps check-modules graph check-graph test test-backend \
         test-frontend test-db-clean spec clean _require-cargo-bin
 
 help: ## Show this help
@@ -129,7 +129,7 @@ new-module: _require-cargo-bin db-wait ## Scaffold a write module in its Capabil
 	@test -n "$(CAPABILITY)" && test -n "$(NAME)" || { echo "usage: make new-module CAPABILITY=<capability> NAME=<module> [ENTITY=<aggregate>] [APP=false]"; exit 1; }
 	APP=$(or $(APP),true) ./scripts/new-module.sh $(CAPABILITY) $(NAME) $(ENTITY)
 
-generate: frontend/src/api ## Dump spec + run FE codegen
+generate: frontend/src/api graph ## Dump spec + run FE codegen, and write the Domain Graph
 
 spec: frontend/openapi.json ## Just (re)generate the OpenAPI snapshot
 
@@ -195,6 +195,12 @@ check-spec: ## The checked-in frontend/openapi.json is the backend's current spe
 	@SQLX_OFFLINE=true $(CARGO) run --quiet --bin dump-spec | cmp -s - frontend/openapi.json \
 	  || { echo "frontend/openapi.json is stale: run 'make spec' and commit it"; exit 1; }
 
+graph: ## Write the Domain Graph (docs/domain-graph.*) from each Capability's capability.yaml (ADR 0056)
+	SQLX_OFFLINE=true $(CARGO) run --quiet --bin domain-graph
+
+check-graph: ## The Domain Graph's declarations are right and docs/domain-graph.* current (else `make graph` and commit it)
+	@SQLX_OFFLINE=true $(CARGO) run --quiet --bin domain-graph -- --check
+
 check-modules: ## Every module is registered with the server, cargo-deny and the seed feature; module numbers are unique
 	./scripts/check-modules.sh
 
@@ -233,7 +239,7 @@ build-frontend: frontend/src/api ## tsc + vite build → frontend/dist
 # and the reverse.
 check: check-backend check-frontend e2e check-init ## CI mirror (run before calling work done)
 
-check-backend: fmt clippy deny check-sql check-deps check-modules check-spec build-backend-dev test-backend ## The backend half of check
+check-backend: fmt clippy deny check-sql check-deps check-modules check-spec check-graph build-backend-dev test-backend ## The backend half of check
 
 check-frontend: typecheck lint-frontend test-frontend build-frontend ## The frontend half of check
 

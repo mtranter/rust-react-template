@@ -23,6 +23,10 @@ pub const PUBLIC: &[(&str, &str)] = &[
 /// `(operation id, reason)`.
 pub const SIGNED_IN: &[(&str, &str)] = &[
     (
+        "describe_domain",
+        "it describes the kinds of record the app holds and how they relate, never a record, so an agent can learn the domain first (ADR 0056)",
+    ),
+    (
         "get_my_permissions",
         "it answers only what the caller may do, so revoking it would only hide the caller's own Apps",
     ),

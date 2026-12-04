@@ -166,6 +166,18 @@ TOOLS=$(sed -nE 's/.*operation_id = "([^"]+)".*/    "\1",/p' "$dir/src/web/handl
 ' crates/server/tests/composed_app.rs
 cargo fmt --all
 
+# Its Concept in the Domain Graph (ADR 0056): the aggregate its Topic carries, and a stub of
+# its glossary term for the app to define. `make graph` below writes the graph with it.
+concept=$(printf '  %s:\n    aggregate: true\n    topic: %s.%s.v1\n' "$entity_type" "$ident" "$entity_ident")
+if grep -qE '^concepts:' "$capability_file"; then
+  CONCEPT=$concept perl -0 -i -pe 's{^concepts:(?: \{\})?\n}{concepts:\n$ENV{CONCEPT}\n}m' "$capability_file"
+else
+  printf 'concepts:\n%s\n' "$concept" >>"$capability_file"
+fi
+[ -f GLOSSARY.md ] || printf '# Glossary\n' >GLOSSARY.md
+grep -qx "\*\*$entity_type\*\*:" GLOSSARY.md ||
+  printf '\n**%s**:\nWhat a %s is in this domain, in one sentence (`make new-module` wrote this stub).\n' "$entity_type" "$area_label" >>GLOSSARY.md
+
 if $with_app; then
   cat >"$page" <<EOF
 import { Page } from "@/components/page";
@@ -199,6 +211,7 @@ fi
 SQLX_OFFLINE=false cargo bin sqlx prepare --workspace -- --all-targets
 
 ./scripts/check-modules.sh
+make --no-print-directory spec graph
 
 app=
 $new_capability && ! $with_app && app="

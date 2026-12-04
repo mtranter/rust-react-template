@@ -14,6 +14,7 @@ impl Composition for Registered {
     /// Nest sub-tuples past 12 entries, where std stops deriving `Default` for
     /// tuples (poem-openapi's own cap is 16).
     type Endpoints = (
+        crate::DomainEndpoints,
         access::AccessEndpoints,
         assistant::AssistantEndpoints,
         connections::ConnectionsEndpoints,

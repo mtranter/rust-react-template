@@ -17,6 +17,8 @@ ENV SQLX_OFFLINE=true
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 COPY .sqlx ./.sqlx
+# `describe_domain` embeds the checked-in Domain Graph (ADR 0056).
+COPY docs/domain-graph.json ./docs/domain-graph.json
 # The embedded frontend assets from stage 1.
 COPY --from=frontend /app/frontend/dist ./frontend/dist
 RUN cargo build --release --bin server --bin worker --bin migrate --features embed-frontend

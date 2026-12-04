@@ -152,6 +152,7 @@ async fn registering_a_topic_again_takes_its_changed_retention(pool: PgPool) {
     let longer = PublishedTopic {
         name: PingTopic::NAME,
         retention: TimeDelta::days(30),
+        ..PublishedTopic::of::<PingTopic>()
     };
     messaging.register_topics(&[longer]).await;
     let worker = messaging.worker(QUEUE);

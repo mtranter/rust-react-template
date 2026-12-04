@@ -29,6 +29,8 @@ crates=()
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   case "$path" in
+    # The Domain Graph cites glossaries and ADRs, and `describe_domain` embeds it.
+    docs/domain-graph.* | docs/platform/glossary.md | GLOSSARY.md | docs/adr/* | docs/platform/adr/*) backend=true crates+=(crates/server) ;;
     docs/* | *.md) ;;
     # The client is generated from it, so a changed spec can break the frontend;
     # check-backend's check-spec proves it matches the backend that made it.
