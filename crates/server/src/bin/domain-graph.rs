@@ -79,7 +79,7 @@ fn module_dirs() -> (BTreeMap<String, PathBuf>, BTreeMap<String, PathBuf>) {
     let mut apis = BTreeMap::new();
     let manifests = glob(&crates, 3, "Cargo.toml").into_iter().chain(glob(
         &crates.join("capabilities"),
-        4,
+        3,
         "Cargo.toml",
     ));
     for manifest in manifests {
