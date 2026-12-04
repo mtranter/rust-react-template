@@ -45,6 +45,8 @@ const defaultTheme = http.get("*/api/ui-settings/theme", () =>
   HttpResponse.json({ version: 0, light: {}, dark: {}, shared: {} }),
 );
 
+const nothingFound = http.get("*/api/search", () => HttpResponse.json({ entries: [] }));
+
 await setupWorker(
   ...scenario.handlers,
   appsOnly,
@@ -52,6 +54,7 @@ await setupWorker(
   assistantOff,
   noAppHidden,
   defaultTheme,
+  nothingFound,
 ).start({
   serviceWorker: { url: "/screens/mockServiceWorker.js" },
   quiet: true,

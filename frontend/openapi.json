@@ -8123,6 +8123,44 @@
         ],
         "operationId": "search_notes"
       }
+    },
+    "/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Search everything the caller may see.",
+        "parameters": [
+          {
+            "name": "q",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "required": true,
+            "deprecated": false,
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JwtAuth": []
+          }
+        ],
+        "operationId": "search_everything"
+      }
     }
   },
   "components": {
@@ -10558,6 +10596,50 @@
           "createdAt",
           "-createdAt"
         ]
+      },
+      "SearchResults": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchEntry"
+            }
+          }
+        }
+      },
+      "SearchEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "concept",
+          "title",
+          "app",
+          "route"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "concept": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          }
+        }
       }
     },
     "securitySchemes": {

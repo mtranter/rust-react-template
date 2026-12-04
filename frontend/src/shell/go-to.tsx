@@ -10,19 +10,39 @@ import {
 } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/kbd";
 import { useAssistantOn } from "@/features/assistant";
+import { minQueryLength, useSearchEverything } from "@/features/search";
+import { signedOutPath, useSession } from "@/lib/sign-in";
 import { useNavigate } from "@tanstack/react-router";
-import { LayoutGridIcon, SearchIcon, SparklesIcon } from "lucide-react";
-import { useEffect, useState } from "react";
-import { type Area, useCapabilities } from "./capabilities";
+import { FileTextIcon, LayoutGridIcon, LogOutIcon, SearchIcon, SparklesIcon } from "lucide-react";
+import { type ComponentType, useEffect, useState } from "react";
+import { useCapabilities } from "./capabilities";
 
 const onMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
-/** Jumps to any area of any app the caller may open: a button in the header, or ⌘K / Ctrl+K anywhere. */
+type Action = {
+  key: string;
+  label: string;
+  /** What the typed words are matched against, beside the label. */
+  keywords: string;
+  icon: ComponentType;
+  run: () => void;
+};
+
+type ActionGroup = { heading: string; actions: Action[] };
+
+/**
+ * The action bar: a button in the header, or ⌘K / Ctrl+K anywhere. Typing finds the records the
+ * caller may see (`search_everything`), grouped by concept, beside every area of every app and the
+ * shell's own actions, which are matched here rather than by the server.
+ */
 export function GoTo() {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const { apps, platform } = useCapabilities();
   const assistantOn = useAssistantOn();
+  const session = useSession();
+  const { groups, searching, failed } = useSearchEverything(open ? query : "");
 
   useEffect(() => {
     const toggle = (event: KeyboardEvent) => {
@@ -35,10 +55,70 @@ export function GoTo() {
     return () => window.removeEventListener("keydown", toggle);
   }, []);
 
-  const go = (to: Area["to"]) => {
-    setOpen(false);
-    void navigate({ to });
+  const openChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) setQuery("");
   };
+  const go = (href: string) => {
+    openChange(false);
+    void navigate({ href });
+  };
+
+  const staticGroups: ActionGroup[] = [
+    ...[...apps, ...platform].map((app) => ({
+      heading: app.label,
+      actions: app.areas.map((area) => ({
+        key: area.to,
+        label: area.label,
+        keywords: app.label,
+        icon: area.icon,
+        run: () => go(area.to),
+      })),
+    })),
+    {
+      heading: "Everywhere",
+      actions: [
+        ...(assistantOn
+          ? [
+              {
+                key: "assistant",
+                label: "Assistant",
+                keywords: "",
+                icon: SparklesIcon,
+                run: () => go("/assistant"),
+              },
+            ]
+          : []),
+        {
+          key: "apps",
+          label: "All apps",
+          keywords: "launcher home",
+          icon: LayoutGridIcon,
+          run: () => go("/"),
+        },
+        ...(session?.user
+          ? [
+              {
+                key: "sign-out",
+                label: "Sign out",
+                keywords: "log out",
+                icon: LogOutIcon,
+                run: () => {
+                  openChange(false);
+                  void session.signOut().then((left) => {
+                    if (!left) void navigate({ to: signedOutPath });
+                  });
+                },
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
+  const shown = staticGroups
+    .map((group) => ({ ...group, actions: group.actions.filter((a) => matches(a, query)) }))
+    .filter((group) => group.actions.length > 0);
+  const tooShort = query.trim().length < minQueryLength;
 
   return (
     <>
@@ -55,43 +135,65 @@ export function GoTo() {
       </Button>
       <CommandDialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={openChange}
         title="Go to"
-        description="Jump to any app, or any area of one."
+        description="Find any record, or jump to any app or area."
       >
-        <Command>
-          <CommandInput placeholder="Go to…" />
+        <Command shouldFilter={false}>
+          <CommandInput placeholder="Search or go to…" value={query} onValueChange={setQuery} />
           <CommandList>
-            <CommandEmpty>Nothing matches.</CommandEmpty>
-            {[...apps, ...platform].map((app) => (
-              <CommandGroup key={app.id} heading={app.label}>
-                {app.areas.map((area) => (
+            {!searching && <CommandEmpty>Nothing matches.</CommandEmpty>}
+            {!tooShort &&
+              groups.map((group) => (
+                <CommandGroup key={group.concept} heading={group.concept}>
+                  {group.entries.map((entry) => (
+                    <CommandItem
+                      key={`${entry.concept}:${entry.id}`}
+                      value={`record:${entry.concept}:${entry.id}`}
+                      onSelect={() => go(entry.route)}
+                    >
+                      <FileTextIcon />
+                      <span className="truncate">{entry.title}</span>
+                      {entry.subtitle && (
+                        <span className="text-muted-foreground ml-auto truncate text-xs">
+                          {entry.subtitle}
+                        </span>
+                      )}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))}
+            {shown.map((group) => (
+              <CommandGroup key={group.heading} heading={group.heading}>
+                {group.actions.map((action) => (
                   <CommandItem
-                    key={area.to}
-                    value={`${app.label} ${area.label}`}
-                    onSelect={() => go(area.to)}
+                    key={action.key}
+                    value={`action:${action.key}`}
+                    onSelect={action.run}
                   >
-                    <area.icon />
-                    {area.label}
+                    <action.icon />
+                    {action.label}
                   </CommandItem>
                 ))}
               </CommandGroup>
             ))}
-            <CommandGroup heading="Everywhere">
-              {assistantOn && (
-                <CommandItem value="Assistant" onSelect={() => go("/assistant")}>
-                  <SparklesIcon />
-                  Assistant
-                </CommandItem>
-              )}
-              <CommandItem value="All apps" onSelect={() => go("/")}>
-                <LayoutGridIcon />
-                All apps
-              </CommandItem>
-            </CommandGroup>
+            {!tooShort && failed && (
+              <output className="block px-3 py-2 text-muted-foreground text-xs">
+                Records couldn't be searched.
+              </output>
+            )}
           </CommandList>
         </Command>
       </CommandDialog>
     </>
   );
+}
+
+function matches(action: Action, query: string) {
+  const haystack = `${action.label} ${action.keywords}`.toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
 }

@@ -412,6 +412,50 @@ export const scenarios: Scenario[] = [
     shows: (page) => page.getByRole("option", { name: "Permissions" }),
   },
   {
+    // Records found by part of a word, grouped by concept, above the matching areas and actions.
+    name: "go-to-search",
+    route: "/notes",
+    handlers: [
+      ...notesPage,
+      ...accessApi,
+      http.get("*/api/search", () =>
+        HttpResponse.json({
+          entries: [
+            {
+              id: "n1",
+              concept: "Note",
+              title: "Standup minutes",
+              subtitle: "Alice",
+              app: "notes",
+              route: "/notes",
+            },
+            {
+              id: "n2",
+              concept: "Note",
+              title: "Stand-in rota",
+              subtitle: "Bob",
+              app: "notes",
+              route: "/notes",
+            },
+            {
+              id: "u1",
+              concept: "User",
+              title: "Stanley Admin",
+              subtitle: "stan@example.com",
+              app: "access",
+              route: "/access/subjects",
+            },
+          ],
+        }),
+      ),
+    ],
+    steps: async (page) => {
+      await page.getByRole("button", { name: "Go to" }).click();
+      await page.getByRole("combobox").fill("stan");
+    },
+    shows: (page) => page.getByRole("option", { name: /Stanley Admin/ }),
+  },
+  {
     // Collapsed to its icons on a desktop; opened as a sheet on a phone.
     name: "sidebar-toggled",
     route: "/notes",

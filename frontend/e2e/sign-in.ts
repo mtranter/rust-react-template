@@ -95,6 +95,24 @@ try {
     await areas.getByRole("link", { name: area }).waitFor();
   }
 
+  // The action bar finds the signed-in user's record by part of their name, and Enter opens it.
+  // Their entry is projected from the sign-in, so it may take a moment to be searchable.
+  await page.goto(`${app}/integrations`);
+  await page.getByRole("region", { name: "Integrations" }).waitFor();
+  await page.keyboard.press("ControlOrMeta+k");
+  const bar = page.getByRole("dialog", { name: "Go to" });
+  const found = bar.getByRole("group").getByRole("option", { name: new RegExp(subject.name) });
+  for (let tries = 0; !(await found.isVisible()); tries++) {
+    assert.ok(tries < 30, "the signed-in user became searchable");
+    await bar.getByRole("combobox").fill("");
+    await bar.getByRole("combobox").fill("Ada Sig");
+    await found.waitFor({ timeout: 1_000 }).catch(() => {});
+  }
+  await found.hover();
+  await page.keyboard.press("Enter");
+  await page.waitForURL((url) => url.pathname.startsWith("/access/subjects"));
+  await page.getByRole("row").filter({ hasText: subject.name }).waitFor();
+
   // Inviting goes through the server's Cognito adapter to the stand-in, and lists them pending.
   await areas.getByRole("link", { name: "Invitations" }).click();
   await page.getByRole("button", { name: "Invite user" }).click();

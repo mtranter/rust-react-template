@@ -17,6 +17,8 @@ export const server = setupServer(
   http.get("*/api/ui-settings/theme", () =>
     HttpResponse.json({ version: 0, light: {}, dark: {}, shared: {} }),
   ),
+  // Search finds nothing unless a test answers it (`searchApi` in `src/test/search-fixtures.ts`).
+  http.get("*/api/search", () => HttpResponse.json({ entries: [] })),
   http.get("*/api/access/catalog", () =>
     HttpResponse.json(
       { code: "forbidden", message: "forbidden", requestId: "test" },
