@@ -6,7 +6,7 @@ const entry = (id: string, concept: string): SearchEntry => ({
   id,
   concept,
   title: id,
-  app: "notes",
+  app: "crm",
   route: `/${id}`,
 });
 
