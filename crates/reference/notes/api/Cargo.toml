@@ -9,6 +9,7 @@ publish = false
 # Must stay pure (no poem/sqlx): other modules depend on it.
 [dependencies]
 app-events.workspace = true
+app-search.workspace = true
 uuid.workspace = true
 chrono.workspace = true
 serde.workspace = true

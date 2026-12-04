@@ -234,6 +234,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "app-search"
+version = "0.1.0"
+dependencies = [
+ "app-events",
+ "chrono",
+ "uuid",
+]
+
+[[package]]
 name = "app-test-db"
 version = "0.1.0"
 dependencies = [
@@ -3157,6 +3166,7 @@ version = "0.1.0"
 dependencies = [
  "app-domain",
  "app-events",
+ "app-search",
  "chrono",
  "serde",
  "users-api",
@@ -6250,6 +6260,7 @@ dependencies = [
  "app-domain",
  "app-error",
  "app-events",
+ "app-search",
  "async-trait",
  "chrono",
  "serde",

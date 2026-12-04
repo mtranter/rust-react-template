@@ -18,7 +18,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # ADR 0003: the pure `common` crates. Never add a framework-coupled one.
-pure_common='["app-authz", "app-domain", "app-error", "app-events", "app-persistence", "app-test-support"]'
+pure_common='["app-authz", "app-domain", "app-error", "app-events", "app-persistence", "app-search", "app-test-support"]'
 
 cargo metadata --no-deps --format-version 1 | jq -r --arg root "$PWD/" --argjson pure "$pure_common" '
   def rel: ltrimstr($root);

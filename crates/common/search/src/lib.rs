@@ -3,7 +3,7 @@
 //! which the `search` Module projects. The first per-Module mapper; ADR 0057's
 //! `GraphMapper` sits beside it.
 
-use crate::Topic;
+use app_events::Topic;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 

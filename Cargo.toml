@@ -32,6 +32,7 @@ app-domain = { path = "crates/common/domain" }
 app-bus = { path = "crates/common/bus" }
 app-error = { path = "crates/common/error" }
 app-events = { path = "crates/common/events" }
+app-search = { path = "crates/common/search" }
 app-persistence = { path = "crates/common/persistence" }
 app-web = { path = "crates/common/web" }
 app-db = { path = "crates/common/db" }

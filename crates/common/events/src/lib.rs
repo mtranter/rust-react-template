@@ -5,14 +5,12 @@
 
 mod envelope;
 mod payload;
-mod search;
 mod topic;
 
 /// What a [`Topic::RETENTION`] is, so a `-api` needs no `chrono` of its own.
 pub use chrono::TimeDelta;
 pub use envelope::{EventAttributes, EventEnvelope};
 pub use payload::{EventPayload, NoContext};
-pub use search::{SearchEntry, SearchMapper, SearchScope};
 pub use topic::{DecodeError, PublishedTopic, Subscribable, Topic, TopicEnvelope};
 
 use serde::Serialize;

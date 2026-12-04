@@ -1,0 +1,13 @@
+[package]
+name = "app-search"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# Pure: `-api` crates depend on it to write their mappers (ADR 0058).
+[dependencies]
+app-events.workspace = true
+chrono.workspace = true
+uuid.workspace = true

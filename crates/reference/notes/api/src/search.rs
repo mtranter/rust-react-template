@@ -1,7 +1,7 @@
 //! How a note appears in the action bar (ADR 0058).
 
 use crate::events::v1::{Note, NoteEvent, NoteTopic};
-use app_events::{SearchEntry, SearchMapper, SearchScope};
+use app_search::{SearchEntry, SearchMapper, SearchScope};
 use chrono::{DateTime, Utc};
 
 pub struct NoteSearch;
