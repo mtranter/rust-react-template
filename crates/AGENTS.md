@@ -114,7 +114,7 @@ Take `ListQuery<XSortKey>` and the caller's `app_authz::Rows`, and return `Liste
 
 ### The Domain Graph (ADR 0056)
 
-Each Capability's `capability.yaml` declares `concepts:` (`concepts: {}` for none), read by `make graph` into `docs/domain-graph.*` and served by `describe_domain`. A Concept is `aggregate: true` with its `topic:` (the Topic's full name, `notes.note.v1`; its publisher owns it), or names its `module:` when it has no Topic (`access`' Subject). Its `glossary:` term defaults to its name and must be in `GLOSSARY.md` or `docs/platform/glossary.md`. The Module holding an id declares the Relation, never the target:
+Each Capability's `capability.yaml` declares `concepts:` (`concepts: {}` for none), read by `make graph` into `docs/domain-graph.*` and served by `describe_domain`. A Concept is `aggregate: true` with its `topic:` (the Topic's full name, `<module>.<root>.v1`; its publisher owns it), or names its `module:` when it has no Topic (`access`' Subject). Its `glossary:` term defaults to its name and must be in `GLOSSARY.md` or `docs/platform/glossary.md`. The Module holding an id declares the Relation, never the target:
 
 ```yaml
     relations:
