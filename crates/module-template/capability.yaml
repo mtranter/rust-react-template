@@ -2,3 +2,4 @@
 # above `crates/capabilities/<capability>/<module>/`, which it names instead.
 id: module-template
 label: Module template
+concepts: {}

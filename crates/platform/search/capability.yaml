@@ -2,3 +2,7 @@ id: search
 label: Search
 # No app in the SPA: its one operation serves the shell's action bar (ADR 0058).
 app: false
+concepts:
+  SearchEntry:
+    module: search
+    glossary: Search Entry

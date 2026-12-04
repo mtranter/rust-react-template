@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "domain-graph.schema.json",
+  "title": "Domain Graph",
+  "description": "Each registered Capability's Concepts and the Relations between them (ADR 0056).",
+  "type": "object",
+  "required": [
+    "capabilities",
+    "concepts"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "about": {
+      "type": "string"
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "modules",
+          "concepts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/conceptId"
+            }
+          }
+        }
+      }
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/concept"
+      }
+    }
+  },
+  "$defs": {
+    "conceptId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*/[A-Z][A-Za-z0-9]*$"
+    },
+    "concept": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "capability",
+        "module",
+        "aggregate",
+        "glossary",
+        "topic",
+        "operations",
+        "relations",
+        "inverses"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/conceptId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "capability": {
+          "type": "string"
+        },
+        "module": {
+          "type": "string",
+          "description": "The Module that owns it."
+        },
+        "aggregate": {
+          "type": "boolean",
+          "description": "An Aggregate Root with a Topic."
+        },
+        "description": {
+          "type": "string"
+        },
+        "glossary": {
+          "type": "object",
+          "properties": {
+            "term": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          }
+        },
+        "topic": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "entity": {
+              "type": "string",
+              "description": "Its Published Record's type."
+            },
+            "eventTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Operation ids (MCP tool names) whose request or response carries it."
+        },
+        "adrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "to",
+              "via",
+              "cardinality",
+              "inverse"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "to": {
+                "$ref": "#/$defs/conceptId"
+              },
+              "via": {
+                "type": "string",
+                "description": "The Published Record's field holding the target's id."
+              },
+              "cardinality": {
+                "enum": [
+                  "many-to-one",
+                  "one-to-one"
+                ]
+              },
+              "optional": {
+                "type": "boolean"
+              },
+              "inverse": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "inverses": {
+          "type": "array",
+          "description": "Relations other Concepts declare to this one, read from its side.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "from",
+              "relation",
+              "cardinality"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "from": {
+                "$ref": "#/$defs/conceptId"
+              },
+              "relation": {
+                "type": "string"
+              },
+              "cardinality": {
+                "enum": [
+                  "many-to-one",
+                  "one-to-one"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

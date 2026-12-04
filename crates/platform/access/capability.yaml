@@ -1,2 +1,19 @@
 id: access
 label: Access
+# Its Domain Graph (ADR 0056): `make graph` merges it into docs/domain-graph.json.
+concepts:
+  Role:
+    aggregate: true
+    topic: access.role.v1
+  Grant:
+    aggregate: true
+    topic: access.grant.v1
+  Assignment:
+    aggregate: true
+    topic: access.assignment.v1
+  Invitation:
+    aggregate: true
+    topic: access.invitation.v1
+  # Upserted on sign-in, unversioned and announcing nothing: a target, never a relation's source.
+  Subject:
+    module: access

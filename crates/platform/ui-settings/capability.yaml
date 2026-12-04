@@ -1,2 +1,10 @@
 id: ui-settings
 label: UI settings
+concepts:
+  Theme:
+    aggregate: true
+    topic: ui_settings.theme.v1
+  AppVisibility:
+    aggregate: true
+    topic: ui_settings.app_visibility.v1
+    glossary: App Visibility

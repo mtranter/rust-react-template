@@ -375,6 +375,8 @@ pub(crate) fn capability(file: &File, source: &str) -> Result<crate::Capability,
     if let Some(app) = fields.take("app") {
         file.bool(app, "`app`")?;
     }
+    // The Domain Graph's (ADR 0056), which `make check-graph` checks.
+    fields.take("concepts");
     fields.finish(file, "a capability file")?;
     Ok(crate::Capability { id, label })
 }

@@ -1,2 +1,15 @@
 id: notes
 label: Notes
+concepts:
+  User:
+    aggregate: true
+    topic: users.user.v1
+  Note:
+    aggregate: true
+    topic: notes.note.v1
+    relations:
+      authored_by:
+        to: User
+        via: author_id
+        cardinality: many-to-one
+        inverse: authored

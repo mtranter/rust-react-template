@@ -1,2 +1,6 @@
 id: connections
 label: Connections
+concepts:
+  Connection:
+    aggregate: true
+    topic: connections.connection.v1

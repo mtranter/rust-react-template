@@ -80,6 +80,18 @@ A Module that owns no source data and enforces no business rules: it answers que
 A Module's own copy of Aggregate Roots, kept in its own tables from their Topics by Subscriptions starting from `earliest`: usually another Module's roots, to list or search by their columns, or its own in a shape its Aggregate's tables can't serve. Any Module may keep one; a Read Module is one that keeps nothing else. Common code applies each Event only when it is newer than the copy and keeps a tombstone for a removed root; the Module writes only its rows. It **catches up** once every Event its Topics held when its Subscriptions were registered, relayed by then or not, is delivered and handled. A rebuilt copy is a new **Generation** (new tables, new queues), served once it catches up; until any has, a read served from it answers that it is unavailable.
 _Avoid_: Cache, replica
 
+**Concept**:
+A kind of thing the domain is about, declared under `concepts:` in its Capability's `capability.yaml` (ADR 0056): an Aggregate Root with its Topic, or a record with no Topic, owned by a named Module. Its name is a term in a glossary, and `<capability>/<Concept>` names it across Capabilities (`notes/Note`).
+_Avoid_: Entity (for the declaration), type, class
+
+**Relation**:
+A named edge from one Concept to another, declared by the Module holding the target's id (ADR 0056): its target (`to`), the field of the Published Record that holds the id (`via`, a `Uuid` or `Option<Uuid>`), its cardinality (`many-to-one`, `one-to-one`) and its `inverse`, the edge read from the target's side. Never a foreign key. Many-to-many is a Concept of its own.
+_Avoid_: Association, foreign key, link
+
+**Domain Graph**:
+Every registered Capability's Concepts and Relations, merged with their Topics, event types, operations, glossary terms and the ADRs citing them: `docs/domain-graph.json` (with its JSON Schema) and `docs/domain-graph.md`, written by `make graph`, checked by `make check-graph`, and served to signed-in callers by `describe_domain` (ADR 0056).
+_Avoid_: Ontology, schema, knowledge graph (ADR 0057's instances)
+
 **Search Entry**:
 One row in the `search` Module's projection for a record worth jumping to from the Action Bar: a title, keywords, a scope, an app and a route, mapped from a Topic's entity by the owning Module's `SearchMapper`. Never long text.
 
@@ -199,6 +211,10 @@ _Avoid_: Sign-up, registration (the reference `users` Module's), invite link
 The identity provider's user store, as `access` reaches it to invite: a port (`IdentityDirectory`) whose one adapter is Amazon Cognito, configured by `COGNITO_USER_POOL_ID`. Without one, inviting is off (`501`) (ADR 0048).
 _Avoid_: IdP (for the store; that signs people in), user pool (Cognito's own name)
 
+**App Visibility**:
+Which Apps the organisation hides from its SPA, in the `ui-settings` Module (ADR 0052): the ids of their Capabilities, empty for none. Any signed-in user may read it; admins change it. Hiding takes an App out of the shell and leaves its operations and Tools answering.
+_Avoid_: feature flag, app permission
+
 **Theme**:
 The organisation's one set of overrides of the SPA's CSS variables, in the `ui-settings` Module (ADR 0051, 0052): `light` and `dark` colours and `shared` radius, fonts and shadows, each by variable name without the `--`, empty for the defaults. Anyone may read it, so the SPA applies it before sign-in; admins change it, and the SPA applies it at runtime with no rebuild.
 _Avoid_: skin, branding (which would include logos), stylesheet
@@ -262,6 +278,18 @@ _Avoid_: Module (for an App), child app, sub-app
 **Area**:
 One function of an App, at its own route under the App's path and its own entry in the App's sidebar (CRM › Contacts). Navigation is never deeper: a record is a page inside its Area, not an Area. Each Area needs one action, a resource's as its Module's policies name it (Contacts needs `contact` / `list`): a user is shown the Areas whose action they hold, and the Apps with at least one. Hiding an Area is a convenience: the server still refuses its operations.
 _Avoid_: Tab, section, sub-function
+
+## The reference Capability
+
+The template's reference code (`crates/reference/`), named here so its Concepts have terms; an app's own are in its `GLOSSARY.md`.
+
+**User**:
+An account in the reference `users` Module: an email and a display name, registered by the person it names (`register_user`). Deleting it leaves its id naming nobody; each Module holding it decides what that means for its own data.
+_Avoid_: Subject (the `access` Module's), member
+
+**Note**:
+An Aggregate Root of the reference `notes` Module: a title, a body and a checklist of Items (its Child Entities), written by one User, its author, and archived to make it read-only.
+_Avoid_: Document, post
 
 ## Testing
 
