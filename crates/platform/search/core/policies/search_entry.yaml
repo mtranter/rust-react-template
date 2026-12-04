@@ -1,5 +1,0 @@
-apiVersion: auth.flagrante.io/v1
-resourcePolicy:
-  resource: searchEntry
-  version: default
-  rules: []

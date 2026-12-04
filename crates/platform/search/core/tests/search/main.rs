@@ -1,4 +1,4 @@
-// The driver names `PgPool` to receive the per-test database.
+// The driver names `PgPool` to receive the per-test database, like `seed`.
 #![allow(clippy::disallowed_types)]
 
 mod driver;
@@ -6,8 +6,7 @@ mod driver;
 mod behaviours {
     mod copying;
     mod embedding;
-    mod meaning;
-    mod performance;
+    mod indexing;
     mod ranking;
-    mod scoping;
+    mod visibility;
 }

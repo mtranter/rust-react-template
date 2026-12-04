@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO search.entry AS e (id, concept, title, subtitle, keywords, related,\n            related_titles, scope_resource, scope_action, scope_attrs, app, route, updated_at)\n        VALUES ($1, $2, $3, $4, $5, $6,\n            coalesce((SELECT string_agg(r.title, ' ' ORDER BY r.id) FROM search.entry r\n                      WHERE r.id = ANY($6) AND r.id <> $1), ''),\n            $7, $8, $9, $10, $11, $12)\n        ON CONFLICT (id) DO UPDATE SET\n            concept = EXCLUDED.concept, title = EXCLUDED.title, subtitle = EXCLUDED.subtitle,\n            keywords = EXCLUDED.keywords, related = EXCLUDED.related,\n            related_titles = EXCLUDED.related_titles, scope_resource = EXCLUDED.scope_resource,\n            scope_action = EXCLUDED.scope_action, scope_attrs = EXCLUDED.scope_attrs,\n            app = EXCLUDED.app, route = EXCLUDED.route, updated_at = EXCLUDED.updated_at\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "TextArray",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "81e7b75eaa820add31b897000883840352a2772db3d283b0f137dc438d8ec1e8"
+}

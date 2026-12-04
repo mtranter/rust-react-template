@@ -26,6 +26,9 @@
       "name": "Notes"
     },
     {
+      "name": "Search"
+    },
+    {
       "name": "UiSettings"
     },
     {
@@ -5652,6 +5655,144 @@
         "operationId": "update_app_visibility"
       }
     },
+    "/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Find records the caller may see, in every app, by part of a title, a name or what they\nare about: resolves a name to its record's id and route. `q` needs at least 2\ncharacters, else nothing is found. Best matches first: exact and prefix matches on the\ntitle, then by similarity of spelling, words and meaning, then the most recent; at most\n5 of each concept and 20 in all.",
+        "parameters": [
+          {
+            "name": "q",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "required": true,
+            "deprecated": false,
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed or invalid.",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The `If-Match` version is stale.",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "A write arrived without `If-Match`.",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not ready to answer yet: retry later.",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "The deployment lacks what the operation needs.",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JwtAuth": []
+          }
+        ],
+        "operationId": "search_everything"
+      }
+    },
     "/users": {
       "post": {
         "tags": [
@@ -8123,44 +8264,6 @@
         ],
         "operationId": "search_notes"
       }
-    },
-    "/search": {
-      "get": {
-        "tags": [
-          "Search"
-        ],
-        "summary": "Search everything the caller may see.",
-        "parameters": [
-          {
-            "name": "q",
-            "schema": {
-              "type": "string"
-            },
-            "in": "query",
-            "required": true,
-            "deprecated": false,
-            "explode": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json; charset=utf-8": {
-                "schema": {
-                  "$ref": "#/components/schemas/SearchResults"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JwtAuth": []
-          }
-        ],
-        "operationId": "search_everything"
-      }
     }
   },
   "components": {
@@ -9931,6 +10034,57 @@
           "-createdAt"
         ]
       },
+      "SearchEntry": {
+        "type": "object",
+        "title": "SearchEntry",
+        "required": [
+          "id",
+          "concept",
+          "title",
+          "app",
+          "route"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The record's id in its own Module."
+          },
+          "concept": {
+            "type": "string",
+            "description": "What kind of record it is (\"Notes\", \"People\"): entries are grouped by it."
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string",
+            "description": "The id of the App that shows it."
+          },
+          "route": {
+            "type": "string",
+            "description": "Where in the app the record is."
+          }
+        }
+      },
+      "SearchResults": {
+        "type": "object",
+        "title": "SearchResults",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "description": "Best first.",
+            "items": {
+              "$ref": "#/components/schemas/SearchEntry"
+            }
+          }
+        }
+      },
       "SecretResponse": {
         "type": "object",
         "title": "SecretResponse",
@@ -10596,50 +10750,6 @@
           "createdAt",
           "-createdAt"
         ]
-      },
-      "SearchResults": {
-        "type": "object",
-        "required": [
-          "entries"
-        ],
-        "properties": {
-          "entries": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SearchEntry"
-            }
-          }
-        }
-      },
-      "SearchEntry": {
-        "type": "object",
-        "required": [
-          "id",
-          "concept",
-          "title",
-          "app",
-          "route"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "concept": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "subtitle": {
-            "type": "string"
-          },
-          "app": {
-            "type": "string"
-          },
-          "route": {
-            "type": "string"
-          }
-        }
       }
     },
     "securitySchemes": {

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE search.entry e SET embedding = b.v::vector, model = $4, embedded_hash = b.hash\n                FROM unnest($1::text[], $2::text[], $3::text[]) AS b(id, hash, v)\n                WHERE e.id = b.id\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e2eb7f28de647028cda63cde1656f7ef10a74658bc929704422317a5b5ee20ec"
+}

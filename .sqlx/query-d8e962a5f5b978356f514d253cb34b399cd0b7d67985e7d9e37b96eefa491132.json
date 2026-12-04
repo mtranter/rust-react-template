@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE search.entry e SET related_titles = coalesce(\n            (SELECT string_agg(r.title, ' ' ORDER BY r.id) FROM search.entry r\n             WHERE r.id = ANY(e.related) AND r.id <> e.id), '')\n        WHERE $1 = ANY(e.related)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d8e962a5f5b978356f514d253cb34b399cd0b7d67985e7d9e37b96eefa491132"
+}

@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                SELECT id, document AS \"document!\", text_hash AS \"text_hash!\" FROM search.entry\n                WHERE embedded_hash IS NULL OR embedded_hash <> text_hash OR model IS DISTINCT FROM $1\n                ORDER BY id LIMIT $2\n                FOR UPDATE SKIP LOCKED\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "search.entry",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "document!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "search.entry",
+            "name": "document"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "text_hash!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "search.entry",
+            "name": "text_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "fc6f7771082f88c82fdf541df9f26066bb41a556a4e40bc29ec205cfbb9fa6d7"
+}

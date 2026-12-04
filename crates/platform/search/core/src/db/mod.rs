@@ -11,5 +11,5 @@ mod scope;
 
 pub use embedding::{EmbedEntries, Embedding, Embeds};
 pub use entries::Sources;
-pub use finder::PgFinder;
+pub use finder::{PgFinder, explain};
 pub use hidden::{HIDDEN_APPS, HiddenApps};

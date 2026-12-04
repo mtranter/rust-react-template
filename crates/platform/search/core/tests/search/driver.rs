@@ -1,20 +1,21 @@
-//! The only place in these tests that knows the transport (ADR 0004). It
-//! stubs the providers: it publishes their events itself, as notes, users and
-//! ui-settings would, and runs the worker that keeps search's copy.
+//! The only place in these tests that knows the transport (ADR 0004). It stubs the providers
+//! as a read module's driver does: it publishes their events itself, as their seed data says,
+//! and runs the worker that keeps search's copy (ADR 0036). Notes and users are seen as their
+//! own policies decide, as the composed app would.
 
 use app_authz::Authorizer;
 use app_db::Worker;
 use app_domain::{FixedClock, seed_time};
 use app_embedder::Embedder;
-use app_error::AppError;
 use app_module::Context;
 use app_persistence::{Handlers, PendingEvent, Version};
 use app_test_db::Template;
 use app_web::testing::{Refused, TestApi};
 use app_web::{Accept, JwtVerifier};
+use chrono::{DateTime, TimeDelta, Utc};
 use notes_api::events::v1 as notes_events;
 use poem::EndpointExt;
-use search::{LoadEmbedder, SearchEndpoints, Sources};
+use search::{SearchEndpoints, Sources};
 use serde::Deserialize;
 use sqlx::PgPool;
 use std::sync::Arc;
@@ -40,7 +41,7 @@ impl From<Refused> for Refusal {
     }
 }
 
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
     pub id: String,
@@ -52,14 +53,8 @@ pub struct Entry {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct Results {
-    pub entries: Vec<Entry>,
-}
-
-impl Results {
-    pub fn titles(&self) -> Vec<&str> {
-        self.entries.iter().map(|e| e.title.as_str()).collect()
-    }
+struct Results {
+    entries: Vec<Entry>,
 }
 
 pub fn sources() -> Sources {
@@ -68,147 +63,56 @@ pub fn sources() -> Sources {
         .from::<notes_api::search::NoteSearch>("search.notes")
 }
 
-/// Which embedder the copy and the queries use.
-#[derive(Clone, Copy)]
-pub enum Model {
-    /// Hash-derived vectors: meaning plays no part, but every path runs.
-    Fake,
-    /// The real one, from the local cache, as production runs it.
-    Local,
-    /// Its files can't be loaded: search still answers by words.
-    Missing,
-}
-
-impl Model {
-    fn loader(self) -> LoadEmbedder {
-        match self {
-            Model::Fake => Arc::new(|| Ok(Arc::new(app_embedder::Fake) as Arc<dyn Embedder>)),
-            Model::Local => Arc::new(|| app_embedder::shared().map_err(AppError::internal)),
-            Model::Missing => Arc::new(|| Err(AppError::unavailable("no model files"))),
-        }
-    }
-}
-
 pub struct Search {
     api: TestApi,
     ctx: Context,
+    clock: Arc<FixedClock>,
     worker: Worker,
     verifier: JwtVerifier,
-    embedder: LoadEmbedder,
-}
-
-pub const ALICE: Uuid = users_api::seed::USER_ID_ALICE;
-pub const BOB: Uuid = users_api::seed::USER_ID_BOB;
-
-/// Policies as the server composes them: search's own, and the owning
-/// resources' (`note`, `user`) with their default grants, whose scopes decide
-/// what each caller finds.
-fn authorizer() -> Authorizer {
-    let mut policies = vec![search::policies().build().expect("search's policies load")];
-    policies.push(owner_policies());
-    let grants: Vec<_> = policies
-        .iter()
-        .flat_map(|p| p.default_grants().to_vec())
-        .collect();
-    let compiled = app_authz::RuleSet::compile(&policies, &grants).expect("policies compile");
-    Authorizer::new(compiled.rule_set)
-}
-
-/// `notes`' and `users`' resources, as their policies declare them: a stand-in
-/// with their attributes, so this crate needs no module core.
-fn owner_policies() -> app_authz::Policies {
-    app_authz::Policies::builder("owners")
-        .capability(app_authz::PolicyFile::new(
-            "capability.yaml",
-            "id: notes\nlabel: Notes\n",
-        ))
-        .resource::<NoteLike>(app_authz::PolicyFile::new(
-            "note.yaml",
-            r#"apiVersion: auth.flagrante.io/v1
-resourcePolicy:
-  resource: note
-  version: default
-  importDerivedRoles: [notes_scopes]
-  rules: []
-"#,
-        ))
-        .resource::<UserLike>(app_authz::PolicyFile::new(
-            "user.yaml",
-            r#"apiVersion: auth.flagrante.io/v1
-resourcePolicy:
-  resource: user
-  version: default
-  rules: []
-"#,
-        ))
-        .derived_roles(app_authz::PolicyFile::new(
-            "scopes.yaml",
-            r#"apiVersion: auth.flagrante.io/v1
-derivedRoles:
-  name: notes_scopes
-  definitions:
-    - name: author
-      parentRoles: ["*"]
-      condition:
-        match:
-          expr: R.attr.authorId == P.id
-"#,
-        ))
-        .default_grants(app_authz::PolicyFile::new(
-            "grants.yaml",
-            r#"apiVersion: auth.flagrante.io/v1
-defaultGrants:
-  - { role: user, resource: note, actions: [view], scope: author }
-  - { role: admin, resource: note, actions: ["*"] }
-  - { role: user, resource: user, actions: [view] }
-  - { role: admin, resource: user, actions: ["*"] }
-"#,
-        ))
-        .build()
-        .expect("the owners' policies load")
-}
-
-pub struct NoteLike;
-#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::VariantArray, strum::IntoStaticStr)]
-#[strum(serialize_all = "camelCase")]
-pub enum NoteLikeAction {
-    View,
-}
-impl app_authz::Resource for NoteLike {
-    const KIND: &'static str = "note";
-    const ATTRS: &'static [&'static str] = &["authorId", "archived"];
-    type Action = NoteLikeAction;
-    fn attr(&self, _: &str) -> Option<app_authz::Value> {
-        None
-    }
-}
-
-pub struct UserLike;
-#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::VariantArray, strum::IntoStaticStr)]
-#[strum(serialize_all = "camelCase")]
-pub enum UserLikeAction {
-    View,
-}
-impl app_authz::Resource for UserLike {
-    const KIND: &'static str = "user";
-    const ATTRS: &'static [&'static str] = &["id"];
-    type Action = UserLikeAction;
-    fn attr(&self, _: &str) -> Option<app_authz::Value> {
-        None
-    }
+    caller: std::sync::Mutex<String>,
 }
 
 impl Search {
-    /// Users Alice and Bob and the seeded notes published before search was
-    /// added; caught up and embedded.
+    /// Added to an app whose providers had already published every seeded user and note, so
+    /// its copy starts from their backfill; caught up, embedding with `app_embedder::Fake`.
     pub async fn seeded(pool: PgPool) -> Self {
-        Self::with_model(pool, Model::Fake).await
+        Self::with_embedder(pool, Some(Arc::new(app_embedder::Fake))).await
     }
 
-    pub async fn with_model(pool: PgPool, model: Model) -> Self {
-        let search = Self::empty(pool, model).await;
+    pub async fn with_embedder(pool: PgPool, embedder: Option<Arc<dyn Embedder>>) -> Self {
+        let search = Self::added_after_the_seeds(pool, embedder).await;
+        search.run_pending_events().await;
+        search
+    }
+
+    /// As [`seeded`](Self::seeded), before its worker has run: its copy hasn't caught up.
+    pub async fn added_after_the_seeds(pool: PgPool, embedder: Option<Arc<dyn Embedder>>) -> Self {
+        let clock = Arc::new(FixedClock::new(seed_time(24 * 60)));
+        let policies = [
+            search::policies().build().expect("search's policies load"),
+            notes::policies().build().expect("notes' policies load"),
+            users::policies().build().expect("users' policies load"),
+        ];
+        let authorizer = Authorizer::from_policies(&policies).expect("the policies compile");
+        let ctx = Context::new(pool, clock.clone()).with_authorizer(Arc::new(authorizer));
+        let verifier = JwtVerifier::new("test-secret");
+        let handlers = search::handlers(&ctx, &sources(), embedder.clone());
+        let search = Self {
+            api: TestApi::new(SearchEndpoints, ctx.idempotency(), |app| {
+                app.accept(search::provider(&ctx, &sources(), embedder))
+                    .data(verifier.clone())
+                    .data(ctx.authorizer())
+            }),
+            worker: ctx.worker(handlers),
+            ctx,
+            clock,
+            verifier,
+            caller: std::sync::Mutex::new(users_api::seed::USER_ID_ALICE.to_string()),
+        };
         for user in [users_api::seed::alice(), users_api::seed::bob()] {
-            search.publish(user_event(&user, 1, users_events::UserEvent::Registered)).await;
+            search
+                .user_registered(&user.id, &user.display_name, &user.email)
+                .await;
         }
         for note in [
             notes_api::seed::alices_note(),
@@ -216,220 +120,203 @@ impl Search {
             notes_api::seed::orphaned_note(),
         ] {
             search
-                .publish(note_event(note.id, note.author_id, &note.title, 1, notes_events::NoteEvent::Created))
+                .publish_note(
+                    note.id,
+                    note.author_id,
+                    &note.title,
+                    note.created_at,
+                    1,
+                    notes_events::NoteEvent::Created,
+                )
                 .await;
         }
-        search.start().await;
         search
-    }
-
-    /// Nothing published yet.
-    pub async fn empty(pool: PgPool, model: Model) -> Self {
-        let clock = Arc::new(FixedClock::new(seed_time(24 * 60)));
-        let ctx = Context::new(pool, clock).with_authorizer(Arc::new(authorizer()));
-        let verifier = JwtVerifier::new("test-secret");
-        let embedder = model.loader();
-        let loader = embedder.clone();
-        let api_ctx = ctx.clone();
-        Self {
-            api: TestApi::new(SearchEndpoints, ctx.idempotency(), move |app| {
-                app.accept(search::provider(&api_ctx, sources(), loader.clone()))
-                    .data(verifier_for_api())
-                    .data(api_ctx.authorizer())
-            }),
-            worker: ctx.worker(search::handlers(&ctx, &sources(), embedder.clone())),
-            ctx,
-            verifier,
-            embedder,
-        }
-    }
-
-    /// Registers search's subscriptions over what was already published, as
-    /// `migrate` would on adding it, then catches up and embeds.
-    pub async fn start(&self) {
-        self.register().await;
-        self.settle().await;
-    }
-
-    /// As `migrate` would on adding search, without delivering anything.
-    pub async fn register(&self) {
-        self.relay().await;
-        app_db::register_subscriptions(
-            &self.ctx.pool(),
-            self.ctx.clock().as_ref(),
-            &search::handlers(&self.ctx, &sources(), self.embedder.clone()),
-        )
-        .await
-        .expect("register search's subscriptions");
-    }
-
-    async fn relay(&self) {
-        self.ctx
+            .ctx
             .worker(Handlers::new())
             .relay()
             .await
             .expect("relay the providers' events");
-    }
-
-    /// Delivers everything published, then embeds what changed.
-    pub async fn settle(&self) {
-        self.deliver().await;
-        self.embed().await;
-    }
-
-    /// Delivers everything published, embedding nothing.
-    pub async fn deliver(&self) {
-        self.worker.run_until_idle().await.expect("the worker reaches the database");
-    }
-
-    /// How many entries it embedded; none without a model.
-    pub async fn embed(&self) -> usize {
-        search::Embedding::new(self.ctx.pool(), self.embedder.clone())
-            .embed_pending()
+        let handlers =
+            search::handlers(&search.ctx, &sources(), Some(Arc::new(app_embedder::Fake)));
+        app_db::register_subscriptions(&search.ctx.pool(), search.ctx.clock().as_ref(), &handlers)
             .await
-            .unwrap_or(0)
-    }
-
-    pub async fn publish(&self, event: PendingEvent) {
-        let mut tx = self.ctx.transactions().begin().await.expect("begin");
-        self.ctx.publisher().publish(&mut tx, event).await.expect("publish");
-        tx.commit().await.expect("commit");
-    }
-
-    pub async fn note(&self, id: Uuid, author: Uuid, title: &str, version: i64) {
-        let event = if version == 1 {
-            notes_events::NoteEvent::Created
-        } else {
-            notes_events::NoteEvent::Edited
-        };
-        self.publish(note_event(id, author, title, version, event)).await;
-    }
-
-    pub async fn note_deleted(&self, id: Uuid, author: Uuid, version: i64) {
-        self.publish(note_event(id, author, "", version, notes_events::NoteEvent::Deleted))
-            .await;
-    }
-
-    pub async fn user(&self, id: Uuid, name: &str, version: i64) {
-        let event = if version == 1 {
-            users_events::UserEvent::Registered
-        } else {
-            users_events::UserEvent::DisplayNameChanged
-        };
-        let user = users_events::User {
-            id,
-            email: format!("{}@example.com", name.to_lowercase().replace(' ', ".")),
-            display_name: name.into(),
-        };
-        self.publish(PendingEvent::on::<users_events::UserTopic>(Version::from_i64(version), &user, event))
-            .await;
-    }
-
-    pub async fn apps_hidden(&self, apps: &[&str], version: i64) {
-        let visibility = ui_events::AppVisibility {
-            hidden: apps.iter().map(|a| (*a).to_owned()).collect(),
-            updated_at: seed_time(0),
-            updated_by: "admin".into(),
-        };
-        self.publish(PendingEvent::on::<ui_events::AppVisibilityTopic>(
-            Version::from_i64(version),
-            &visibility,
-            ui_events::AppVisibilityEvent::Updated,
-        ))
-        .await;
+            .expect("register search's subscriptions");
+        app_db::register_schedules(&search.ctx.pool(), search.ctx.clock().as_ref(), &handlers)
+            .await
+            .expect("register search's schedules");
+        search
     }
 
     pub fn pool(&self) -> PgPool {
         self.ctx.pool()
     }
 
-    /// As `who`, a `user`.
-    pub async fn as_user(&self, who: Uuid, q: &str) -> Result<Results, Refusal> {
-        let token = self.verifier.issue(who.to_string(), 60).expect("issue token");
-        self.api
-            .get("/api/search")
-            .bearer(token)
-            .queries(&[("q", q.to_owned())])
-            .send()
+    /// Delivers the events published so far, and runs the embedding due, as the worker would.
+    pub async fn run_pending_events(&self) {
+        self.worker
+            .run_until_idle()
             .await
+            .expect("the worker reaches the database");
     }
 
-    pub async fn without_query(&self) -> Option<Refusal> {
-        let token = self.verifier.issue(ALICE.to_string(), 60).expect("issue token");
+    pub fn later(&self, by: TimeDelta) {
+        self.clock.advance(by);
+    }
+
+    pub fn now(&self) -> DateTime<Utc> {
+        use app_domain::Clock;
+        self.clock.now()
+    }
+
+    /// Later searches are `user`'s, holding `roles` too.
+    pub fn sign_in_as(&self, user: impl ToString, roles: &[&str]) {
+        let user = user.to_string();
+        self.ctx.authorizer().assign_in_memory(&user, roles);
+        *self.caller.lock().unwrap() = user;
+    }
+
+    pub async fn user_registered(&self, id: &Uuid, name: &str, email: &str) {
+        self.publish(PendingEvent::on::<users_events::UserTopic>(
+            Version::from_i64(1),
+            &users_events::User {
+                id: *id,
+                email: email.into(),
+                display_name: name.into(),
+            },
+            users_events::UserEvent::Registered,
+        ))
+        .await;
+    }
+
+    pub async fn user_renamed(&self, id: &Uuid, name: &str, email: &str, version: i64) {
+        self.publish(PendingEvent::on::<users_events::UserTopic>(
+            Version::from_i64(version),
+            &users_events::User {
+                id: *id,
+                email: email.into(),
+                display_name: name.into(),
+            },
+            users_events::UserEvent::DisplayNameChanged,
+        ))
+        .await;
+        self.run_pending_events().await;
+    }
+
+    /// A note written now, by `author`.
+    pub async fn note_written(&self, author: Uuid, title: &str) -> Uuid {
+        let id = Uuid::new_v4();
+        self.publish_note(
+            id,
+            author,
+            title,
+            self.now(),
+            1,
+            notes_events::NoteEvent::Created,
+        )
+        .await;
+        id
+    }
+
+    pub async fn note_retitled(&self, id: Uuid, author: Uuid, title: &str, version: i64) {
+        self.publish_note(
+            id,
+            author,
+            title,
+            self.now(),
+            version,
+            notes_events::NoteEvent::Edited,
+        )
+        .await;
+        self.run_pending_events().await;
+    }
+
+    pub async fn note_deleted(&self, id: Uuid, author: Uuid, title: &str, version: i64) {
+        self.publish_note(
+            id,
+            author,
+            title,
+            self.now(),
+            version,
+            notes_events::NoteEvent::Deleted,
+        )
+        .await;
+        self.run_pending_events().await;
+    }
+
+    pub async fn publish_note(
+        &self,
+        id: Uuid,
+        author: Uuid,
+        title: &str,
+        created_at: DateTime<Utc>,
+        version: i64,
+        event: notes_events::NoteEvent,
+    ) {
+        self.publish(PendingEvent::on::<notes_events::NoteTopic>(
+            Version::from_i64(version),
+            &notes_events::Note {
+                id,
+                author_id: author,
+                title: title.into(),
+                body: String::new(),
+                archived_at: None,
+                items: Vec::new(),
+                created_at: Some(created_at),
+            },
+            event,
+        ))
+        .await;
+    }
+
+    /// An admin hiding `apps` on UI settings › Apps.
+    pub async fn apps_hidden(&self, apps: &[&str], version: i64) {
+        self.publish(PendingEvent::on::<ui_events::AppVisibilityTopic>(
+            Version::from_i64(version),
+            &ui_events::AppVisibility {
+                hidden: apps.iter().map(|a| (*a).to_owned()).collect(),
+                updated_at: self.now(),
+                updated_by: "admin".into(),
+            },
+            ui_events::AppVisibilityEvent::Updated,
+        ))
+        .await;
+        self.run_pending_events().await;
+    }
+
+    async fn publish(&self, event: PendingEvent) {
+        let mut tx = self.ctx.transactions().begin().await.expect("begin");
+        self.ctx
+            .publisher()
+            .publish(&mut tx, event)
+            .await
+            .expect("publish");
+        tx.commit().await.expect("commit");
+    }
+
+    pub async fn find(&self, q: &str) -> Result<Vec<Entry>, Refusal> {
+        let user = self.caller.lock().unwrap().clone();
+        let token = self.verifier.issue(user, 60).expect("issue token");
         self.api
             .get("/api/search")
             .bearer(token)
+            .query("q", q)
             .send::<Results, Refusal>()
             .await
-            .err()
+            .map(|r| r.entries)
     }
 
-    /// The plan of the query `who` would run for `q`.
-    pub async fn explain(&self, who: Uuid, q: &str) -> String {
-        let principal = self.ctx.authorizer().principal(&who.to_string());
-        search::explain(&self.ctx.pool(), &self.ctx.authorizer(), &sources(), &principal, q)
-            .await
-            .expect("explain")
-    }
-
-    /// As Alice.
-    pub async fn find(&self, q: &str) -> Results {
-        self.as_user(ALICE, q).await.expect("searching never fails")
-    }
-
-    /// As an `admin`, who may view every note.
-    pub async fn as_admin(&self, q: &str) -> Results {
-        self.ctx.authorizer().assign_in_memory("the-admin", &["admin"]);
-        let token = self.verifier.issue("the-admin", 60).expect("issue token");
-        self.api
-            .get("/api/search")
-            .bearer(token)
-            .queries(&[("q", q.to_owned())])
-            .send::<Results, Refusal>()
+    /// The titles found for `q`, best first.
+    pub async fn titles(&self, q: &str) -> Vec<String> {
+        self.find(q)
             .await
             .expect("searching never fails")
+            .into_iter()
+            .map(|e| e.title)
+            .collect()
     }
 }
 
-fn verifier_for_api() -> JwtVerifier {
-    JwtVerifier::new("test-secret")
-}
-
-fn user_event(user: &users_api::v1::User, version: i64, event: users_events::UserEvent) -> PendingEvent {
-    PendingEvent::on::<users_events::UserTopic>(
-        Version::from_i64(version),
-        &users_events::User {
-            id: user.id,
-            email: user.email.clone(),
-            display_name: user.display_name.clone(),
-        },
-        event,
-    )
-}
-
-pub fn note_event(
-    id: Uuid,
-    author: Uuid,
-    title: &str,
-    version: i64,
-    event: notes_events::NoteEvent,
-) -> PendingEvent {
-    PendingEvent::on::<notes_events::NoteTopic>(
-        Version::from_i64(version),
-        &notes_events::Note {
-            id,
-            author_id: author,
-            title: title.into(),
-            body: String::new(),
-            archived_at: None,
-            items: Vec::new(),
-            created_at: Some(seed_time(0)),
-        },
-        event,
-    )
-}
-
-/// Every test's database starts as a copy of this: search migrated, empty.
+/// Every test's database starts as a copy of this: search migrated, its copy empty.
 pub const TEMPLATE: Template = Template::new("search", |pool| {
     Box::pin(async move {
         app_db::run_migrations(&pool, &[search::migrations()])

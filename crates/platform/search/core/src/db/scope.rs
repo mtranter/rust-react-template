@@ -48,7 +48,12 @@ fn push_filter(sql: &mut QueryBuilder<Postgres>, filter: &Filter, negated: bool)
     }
 }
 
-fn push_joined(sql: &mut QueryBuilder<Postgres>, filters: &[Filter], negated: bool, operator: &str) {
+fn push_joined(
+    sql: &mut QueryBuilder<Postgres>,
+    filters: &[Filter],
+    negated: bool,
+    operator: &str,
+) {
     if filters.is_empty() {
         sql.push(if operator == "AND" { "TRUE" } else { "FALSE" });
         return;
@@ -66,7 +71,9 @@ fn push_joined(sql: &mut QueryBuilder<Postgres>, filters: &[Filter], negated: bo
 /// An attribute the mapper didn't copy is `NULL`, which equals nothing, as `Filter::matches`
 /// treats a missing one.
 fn push_compare(sql: &mut QueryBuilder<Postgres>, attr: &str, value: &Value, negated: bool) {
-    sql.push("(e.scope_attrs ->> ").push_bind(attr.to_owned()).push(")");
+    sql.push("(e.scope_attrs ->> ")
+        .push_bind(attr.to_owned())
+        .push(")");
     let text = match value {
         Value::Null => {
             sql.push(if negated { " IS NOT NULL" } else { " IS NULL" });

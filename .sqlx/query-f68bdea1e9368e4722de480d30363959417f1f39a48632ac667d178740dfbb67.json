@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO search.hidden_apps (key, hidden) VALUES ($1, $2)\n            ON CONFLICT (key) DO UPDATE SET hidden = EXCLUDED.hidden\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f68bdea1e9368e4722de480d30363959417f1f39a48632ac667d178740dfbb67"
+}

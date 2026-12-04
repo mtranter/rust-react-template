@@ -33,12 +33,16 @@ tracing.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+serde.workspace = true
+uuid = { workspace = true, features = ["v4"] }
 app-authz = { workspace = true, features = ["testing"] }
 app-domain.workspace = true
 app-test-db.workspace = true
 app-test-support.workspace = true
 app-web = { workspace = true, features = ["test"] }
+notes.workspace = true
 notes-api = { workspace = true, features = ["seed"] }
+users.workspace = true
 users-api = { workspace = true, features = ["seed"] }
 serde_json.workspace = true
 tokio.workspace = true

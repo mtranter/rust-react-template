@@ -1,46 +1,86 @@
-use crate::driver::{ALICE, Model, Search};
-use notes_api::seed::ALICE_NOTE_ID_SHOPPING_LIST;
+use crate::driver::Search;
+use app_embedder::Embedder;
 use sqlx::PgPool;
+use std::sync::Arc;
+use users_api::seed::USER_ID_ALICE;
 
-async fn unembedded(search: &Search) -> i64 {
-    sqlx::query_scalar("SELECT count(*) FROM search.entry WHERE embedding IS NULL")
-        .fetch_one(&search.pool())
-        .await
-        .expect("count")
+async fn embedded(search: &Search) -> Vec<(String, Option<String>, bool)> {
+    sqlx::query_as(
+        "SELECT title, model, embedded_hash = text_hash FROM search.entry ORDER BY title",
+    )
+    .fetch_all(&search.pool())
+    .await
+    .unwrap()
 }
 
 #[app_test_db::test(crate::driver::TEMPLATE)]
-async fn every_entry_is_embedded_and_unchanged_text_is_not_embedded_again(pool: PgPool) {
+async fn the_worker_embeds_every_entry_once_and_again_only_when_its_text_changes(pool: PgPool) {
     let search = Search::seeded(pool).await;
-    assert_eq!(unembedded(&search).await, 0);
-
-    search
-        .note(ALICE_NOTE_ID_SHOPPING_LIST, ALICE, "Shopping list", 2)
-        .await;
-    search.deliver().await;
-    assert_eq!(search.embed().await, 0);
-
-    search
-        .note(ALICE_NOTE_ID_SHOPPING_LIST, ALICE, "Groceries", 3)
-        .await;
-    search.deliver().await;
-    assert_eq!(search.embed().await, 1);
-}
-
-#[app_test_db::test(crate::driver::TEMPLATE)]
-async fn renaming_an_author_re_embeds_them_and_their_notes(pool: PgPool) {
-    let search = Search::seeded(pool).await;
-    search.user(ALICE, "Alicia", 2).await;
-    search.deliver().await;
-    assert_eq!(search.embed().await, 2);
-}
-
-#[app_test_db::test(crate::driver::TEMPLATE)]
-async fn without_its_model_search_still_finds_by_words(pool: PgPool) {
-    let search = Search::with_model(pool, Model::Missing).await;
-    assert_eq!(
-        search.find("shopping list").await.titles().first(),
-        Some(&"Shopping list")
+    search.later(chrono::TimeDelta::minutes(1));
+    search.run_pending_events().await;
+    let first = embedded(&search).await;
+    assert!(
+        first
+            .iter()
+            .all(|(_, model, current)| model.as_deref() == Some("fake") && *current),
+        "{first:?}"
     );
-    assert_eq!(unembedded(&search).await, 5);
+
+    let written = |title: &'static str| {
+        let pool = search.pool();
+        async move {
+            sqlx::query_scalar::<_, String>("SELECT xmin::text FROM search.entry WHERE title = $1")
+                .bind(title)
+                .fetch_one(&pool)
+                .await
+                .unwrap()
+        }
+    };
+    let bike = written("Bike repairs").await;
+    search
+        .note_retitled(
+            notes_api::seed::ALICE_NOTE_ID_SHOPPING_LIST,
+            USER_ID_ALICE,
+            "Groceries",
+            2,
+        )
+        .await;
+    search.later(chrono::TimeDelta::minutes(1));
+    search.run_pending_events().await;
+
+    assert!(
+        embedded(&search)
+            .await
+            .iter()
+            .all(|(_, _, current)| *current)
+    );
+    assert_eq!(written("Bike repairs").await, bike);
+}
+
+/// The real model, when fetched (`scripts/fetch-embedder-model.sh`): a query by meaning.
+#[app_test_db::test(crate::driver::TEMPLATE)]
+async fn a_query_by_meaning_finds_a_note_sharing_no_word_with_it(pool: PgPool) {
+    let Ok(model) = app_embedder::local() else {
+        eprintln!("skipped: no embedder model (run scripts/fetch-embedder-model.sh)");
+        return;
+    };
+    let embedder: Arc<dyn Embedder> = model;
+    let search = Search::with_embedder(pool, Some(embedder.clone())).await;
+    for title in [
+        "Standup minutes",
+        "Quarterly budget review",
+        "Bike lock combination",
+        "Garden planting plan",
+        "Recipe for lemon cake",
+        "Flight booking reference",
+    ] {
+        search.note_written(USER_ID_ALICE, title).await;
+    }
+    search.run_pending_events().await;
+    search.later(chrono::TimeDelta::minutes(1));
+    search.run_pending_events().await;
+
+    let found = search.titles("meeting notes").await;
+    let top5 = &found[..found.len().min(5)];
+    assert!(top5.contains(&"Standup minutes".to_owned()), "{found:?}");
 }

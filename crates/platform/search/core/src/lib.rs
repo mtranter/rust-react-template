@@ -12,3 +12,9 @@ pub use db::Sources;
 pub use db::migrations::migrations;
 pub use di::{SearchProvider, handlers, module, policies, provider};
 pub use web::SearchEndpoints;
+
+/// For this module's tests: the plan of a query as `search_everything` runs it.
+#[doc(hidden)]
+pub mod testing {
+    pub use crate::db::explain;
+}

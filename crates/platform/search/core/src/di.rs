@@ -16,7 +16,11 @@ use ui_settings_api::events::v1::AppVisibilityTopic;
 
 pub struct SearchProvider(SearchService);
 
-pub fn provider(ctx: &Context, sources: &Sources, embedder: Option<Arc<dyn Embedder>>) -> SearchProvider {
+pub fn provider(
+    ctx: &Context,
+    sources: &Sources,
+    embedder: Option<Arc<dyn Embedder>>,
+) -> SearchProvider {
     let queues: Vec<&'static str> = sources
         .queues
         .iter()
@@ -41,7 +45,11 @@ impl Provide for SearchProvider {
 
 /// The projections of every sources topic and of the hidden Apps, from the earliest each
 /// holds, and with an embedder, the schedule embedding what changed.
-pub fn handlers(_ctx: &Context, sources: &Sources, embedder: Option<Arc<dyn Embedder>>) -> Handlers {
+pub fn handlers(
+    _ctx: &Context,
+    sources: &Sources,
+    embedder: Option<Arc<dyn Embedder>>,
+) -> Handlers {
     let handlers = sources
         .subscribe(Handlers::new())
         .project::<AppVisibilityTopic>(HIDDEN_APPS, HiddenApps);

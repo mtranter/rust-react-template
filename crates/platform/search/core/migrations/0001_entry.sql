@@ -46,6 +46,8 @@ CREATE TABLE search.entry (
 );
 
 CREATE INDEX entry_document_trgm_idx ON search.entry USING gin (document public.gin_trgm_ops);
+-- Exact and prefix matches on the title, which rank first.
+CREATE INDEX entry_title_prefix_idx ON search.entry (lower(title) text_pattern_ops);
 CREATE INDEX entry_words_idx ON search.entry USING gin (words);
 CREATE INDEX entry_embedding_idx ON search.entry USING hnsw (embedding public.vector_cosine_ops);
 CREATE INDEX entry_related_idx ON search.entry USING gin (related);
