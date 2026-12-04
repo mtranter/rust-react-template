@@ -112,6 +112,21 @@ Take `ListQuery<XSortKey>` and the caller's `app_authz::Rows`, and return `Liste
 - **Published views** (`users_api.user_v1` in `crates/reference/users`, from the provider's own migrations in its `<schema>_api` schema) remain for SQL that must read another module's data now, declared in `[package.metadata.module] reads` (`make check-sql` enforces it); no module reads one today. A view only gains columns, a breaking change ships as `_v2` beside `_v1`. Each has a **published record** in the provider's `-api` (`users_api::v1::User`), `#[non_exhaustive]`, gaining a field when the view gains a column, never returned from a trait; seeds describe themselves to other modules with them.
 - **Isolation** is enforced three ways (ADR 0017); keep all passing: the Cargo graph (`make check-deps`: no core depends on another core, an `-api` depends only on pure crates, a write module declares no `reads`); `deny.toml` (every module core, read modules included, in both the `sqlx` and `poem` `wrappers` lists, never an `-api`); a per-crate `clippy.toml` (copy a sibling's) under `-D warnings`.
 
+### The Domain Graph (ADR 0056)
+
+Each Capability's `capability.yaml` declares `concepts:` (`concepts: {}` for none), read by `make graph` into `docs/domain-graph.*` and served by `describe_domain`. A Concept is `aggregate: true` with its `topic:` (the Topic's full name, `notes.note.v1`; its publisher owns it), or names its `module:` when it has no Topic (`access`' Subject). Its `glossary:` term defaults to its name and must be in `GLOSSARY.md` or `docs/platform/glossary.md`. The Module holding an id declares the Relation, never the target:
+
+```yaml
+    relations:
+      authored_by:
+        to: User                 # <capability>/<Concept>; bare is this Capability's
+        via: author_id           # a Uuid or Option<Uuid> field of its Topic's entity
+        cardinality: many-to-one # or one-to-one; many-to-many is a Concept of its own
+        inverse: authored        # the edge read from User's side
+```
+
+`make check-graph` fails on every Topic a registered Module publishes with no Concept, a relation to an unknown Concept, a `via` that isn't a `Uuid`/`Option<Uuid>` field of the entity, a target in a Module whose `-api` the declaring core doesn't depend on, and a stale graph. Nothing is published for the graph: a Concept with no Topic can be a target only. Copy `crates/reference/capability.yaml`.
+
 ### Common crates (ADR 0003)
 
 Split pure (`app-authz`, `app-domain`, `app-embedder` (local `bge-small` embeddings, model from `APP_EMBEDDER_MODEL_DIR` or `.cache/models`, never downloaded at runtime; `Fake` for tests), `app-error`, `app-events`, `app-search`, `app-persistence`, `app-test-support`) from framework-coupled (`app-web` = poem, `app-db` = sqlx, `app-module` = both, for `di.rs` and the server; `app-test-db` = sqlx, tests only; `app-fake-oidc` = poem, the OIDC provider `make e2e` signs in through, never a dependency of shipped code). Never merge them, and never add poem/sqlx to a pure crate (`make check-deps` fails a pure crate depending on any non-pure workspace crate). Declare ids with `app_domain::uuid_newtype!`. Config and the logging and trace pipeline live in `crates/server`, not `common`; only these are `app_web`'s and `app_db`'s: the request's span, the query spans (`app_web::QuerySpans`), the metrics measured where requests are served (`app_web::PoolWaits`, and the pool's in `app_db::observe_pool`), and the worker's delivery figures (`app_db`'s `figures.rs`).

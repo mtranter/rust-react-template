@@ -17,6 +17,8 @@ A clone-and-go **template**: a Rust modular-monolith backend (Poem + poem-openap
 
 **Spec → client → tools** (ADR 0034). Every operation is also an MCP tool at `/mcp`, generated from the same spec: its `operation_id` is the tool's name and its summary the tool's description, so write both for an agent as much as for a person. There is no tool code to write; `crates/AGENTS.md` says how to keep an operation off MCP.
 
+**Domain Graph** (ADR 0056). What the domain's records are and how they relate: each Capability's `capability.yaml` declares its Concepts (each aggregate with its Topic) and the Relations from the ids its Published Records hold. `make graph` writes `docs/domain-graph.json` (schema beside it) and `docs/domain-graph.md` (Mermaid); read them first to learn the domain. `make check-graph` fails on a stale graph, an undeclared Topic, a missing glossary term or a wrong relation; `describe_domain` serves it to agents over MCP.
+
 **One artifact** (ADR 0005). Production is one binary serving the API and the embedded SPA, with no separate static host. CI (`.github/workflows/ci.yml`) and `make check` run the same steps: a step added to one is added to the other.
 
 ### Commands
@@ -29,7 +31,8 @@ A clone-and-go **template**: a Rust modular-monolith backend (Poem + poem-openap
 - `make e2e` — the end-to-end check (`scripts/e2e.sh`, `frontend/e2e/sign-in.ts`): a debug build of the server with the SPA embedded, on a freshly migrated and seeded database of its own, signed in to through a fake OIDC provider (`crates/common/fake-oidc`) in Playwright's Chromium; it opens `/access` as a bootstrap admin, connects an integration on `/integrations` (a URL and a secret, then Test connection, against the integration's fake) and signs out. Part of `make check` and CI, and of `make check-changed` when `frontend/`, `crates/server/` or `crates/common/web/` change.
 - `make check-quick` — `cargo check` of every backend target: the inner loop after an edit, seconds rather than minutes. Not a substitute for the next.
 - `make check-changed` — only the halves of `make check` that the branch's changes since `main` can break, and of the backend's tests only the changed crates' and their direct dependents' (a module's change runs its own tests and the journeys of what composes it; a change to `common` or the lockfile runs all). `scripts/check-changed.sh` says how it decides; a path it doesn't know runs everything. It counts as `make check` for calling work done.
-- `make generate` — dump spec → `frontend/openapi.json` → `frontend/src/api/`; `make spec` regenerates only the snapshot (DB-free).
+- `make generate` — dump spec → `frontend/openapi.json` → `frontend/src/api/`, then `make graph`; `make spec` regenerates only the snapshot (DB-free).
+- `make graph` — write the Domain Graph (`docs/domain-graph.*`) from the `capability.yaml`s; `make check-graph` checks it (part of `make check`).
 - `make build`, and tests: `make test` (both), `make test-backend`, `make test-frontend`. Single tests and the rest are in each area's `AGENTS.md`; `make help` lists every target.
 
 ### Comments
