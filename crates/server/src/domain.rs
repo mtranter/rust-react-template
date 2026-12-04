@@ -29,3 +29,12 @@ impl DomainEndpoints {
         ))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_served_graph_is_the_checked_in_one() {
+        let graph: serde_json::Value = serde_json::from_str(super::GRAPH).unwrap();
+        assert!(graph["concepts"].as_array().is_some_and(|c| !c.is_empty()));
+    }
+}
