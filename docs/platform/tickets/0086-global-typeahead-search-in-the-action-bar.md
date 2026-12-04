@@ -1,7 +1,7 @@
 ---
 id: 0086
 name: Global typeahead search in the shell's action bar, served by a search Module
-status: needs-triage
+status: done
 priority: P2
 size: L
 blocked_by: []
@@ -30,16 +30,16 @@ ADR 0058: `⌘K` lets a user jump to any record they may see, across apps. One o
 
 ## Acceptance criteria
 
-- [ ] Typing part of a note title or an author's name finds the note; a typo still finds it.
-- [ ] A user never sees an entry they can't see on its owning screen (endpoint test, ADR 0004).
-- [ ] The query uses the trigram index (asserted) and returns within 50 ms for 100k entries on a dev machine.
-- [ ] An exact or prefix match on a title always ranks above fused matches ("ali" puts "Alice" first).
-- [ ] A fixed set of example queries checks the fused ranking in a test.
-- [ ] A query by meaning ("meeting notes" finds a note titled "standup minutes") ranks it in the top 5.
-- [ ] No network access is needed at runtime for the model (test with it disabled).
-- [ ] Query embedding takes under 20 ms on CPU (benchmarked, not asserted in CI).
-- [ ] e2e: `⌘K`, type, Enter lands on the record.
-- [ ] `make check` passes.
+- [x] Typing part of a note title or an author's name finds the note; a typo still finds it.
+- [x] A user never sees an entry they can't see on its owning screen (endpoint test, ADR 0004).
+- [x] The query uses the trigram index (asserted) and returns within 50 ms for 100k entries on a dev machine.
+- [x] An exact or prefix match on a title always ranks above fused matches ("ali" puts "Alice" first).
+- [x] A fixed set of example queries checks the fused ranking in a test.
+- [x] A query by meaning ("meeting notes" finds a note titled "standup minutes") ranks it in the top 5.
+- [x] No network access is needed at runtime for the model (test with it disabled).
+- [x] Query embedding takes under 20 ms on CPU (benchmarked, not asserted in CI).
+- [x] e2e: `⌘K`, type, Enter lands on the record.
+- [x] `make check` passes.
 
 ## Notes for 0083 and 0084
 
