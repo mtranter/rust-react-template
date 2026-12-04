@@ -2,7 +2,8 @@
 # profile, an OTLP backend. Production does not use these.
 services:
   postgres:
-    image: postgres:17-alpine
+    # Postgres 17 with pgvector, for search's embeddings (ADR 0058).
+    image: pgvector/pgvector:0.8.1-pg17
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app

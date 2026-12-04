@@ -41,6 +41,7 @@ app-test-db = { path = "crates/common/test-db" }
 app-test-db-macros = { path = "crates/common/test-db-macros" }
 app-module = { path = "crates/common/module" }
 app-authz = { path = "crates/common/authz" }
+app-embedder = { path = "crates/common/embedder" }
 server = { path = "crates/server" }
 access-api = { path = "crates/platform/access/api" }
 access = { path = "crates/platform/access/core" }
@@ -165,6 +166,15 @@ reqwest = { version = "0.12", default-features = false, features = [
 aws-config = { version = "1.13", default-features = false, features = ["rt-tokio", "behavior-version-latest"] }
 aws-sdk-cognitoidentityprovider = { version = "1.152", default-features = false, features = ["rt-tokio", "behavior-version-latest"] }
 aws-smithy-http-client = { version = "1.5", default-features = false, features = ["rustls-ring"] }
+
+# Search's local embeddings (ADR 0058), only in `app-embedder`. No hf-hub: the
+# model is read from a pinned local directory, never downloaded at runtime.
+# ONNX Runtime's static library is downloaded at build time over rustls;
+# fancy-regex rather than onig keeps the tokenizer free of C.
+fastembed = { version = "=7.8.0", default-features = false, features = [
+    "ort-download-binaries-rustls-tls",
+    "fancy-regex",
+] }
 
 proptest = "1"
 # Pinned to 1.0: its query API changed across 0.x.

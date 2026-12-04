@@ -28,6 +28,13 @@ RUN mkdir out && cp target/release/server target/release/worker target/release/m
       cargo build --release -p server --bin seed --features seed && cp target/release/seed out/; \
     fi
 
+# ---- The embedder's model (ADR 0058), pinned and checksummed ----
+FROM debian:bookworm-slim AS model
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/*
+COPY scripts/fetch-embedder-model.sh /fetch-embedder-model.sh
+RUN /fetch-embedder-model.sh /models/bge-small-en-v1.5-q
+
 # ---- Stage 3: runtime ----
 # distroless/cc: glibc, tiny, no shell. Avoids musl's toolchain friction (ADR 0005).
 FROM gcr.io/distroless/cc-debian12 AS runtime
@@ -35,6 +42,8 @@ FROM gcr.io/distroless/cc-debian12 AS runtime
 # Kubernetes init container with `command: ["/usr/local/bin/migrate"]`; `worker`
 # runs as its own long-lived deployment, `command: ["/usr/local/bin/worker"]`.
 COPY --from=backend /app/out/ /usr/local/bin/
+COPY --from=model /models/ /usr/share/app/models/
+ENV APP_EMBEDDER_MODEL_DIR=/usr/share/app/models/bge-small-en-v1.5-q
 EXPOSE 8080
 ENV APP_HOST=0.0.0.0 APP_PORT=8080 APP_ENV=prod
 ENTRYPOINT ["/usr/local/bin/server"]

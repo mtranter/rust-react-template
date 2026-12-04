@@ -43,6 +43,9 @@ version = 2
 yanked = "deny"
 # No fix reachable from the pinned stack; revisit when bumping poem (ADR 0026) or jsonwebtoken.
 ignore = [
+    # paste (proc-macro, via fastembed -> tokenizers): archived, no advisory of
+    # harm; only build-time macro expansion.
+    "RUSTSEC-2024-0436",
     # rsa (via jsonwebtoken), Marvin timing attack: no patched release upstream, and
     # our JWT seam doesn't expose the network timing it needs.
     "RUSTSEC-2023-0071",
@@ -63,6 +66,13 @@ ignore = [
     # release; a maintenance warning, not a vulnerability. Moving to `time` or `jiff`
     # is platform ticket 0030; revisit by 2027-03-31.
     "RUSTSEC-2026-0543",
+    # paste (proc-macro, via fastembed -> tokenizers): unmaintained, compile-time
+    # only, no tokenizers release off it yet.
+    "RUSTSEC-2024-0436",
+    # curve25519-dalek 4 (via jsonwebtoken's rust_crypto): fixed in 5.1, which
+    # jsonwebtoken 11 can't take. The bug is in the AVX-512 backend, and we only
+    # verify EdDSA tokens (public inputs). Revisit when bumping jsonwebtoken.
+    "RUSTSEC-2026-0620",
 ]
 
 [sources]

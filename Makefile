@@ -79,6 +79,7 @@ help: ## Show this help
 setup: ## Install repo-local Rust CLI tools (run once after cloning)
 	@command -v cargo-bin >/dev/null 2>&1 || $(CARGO) install --locked cargo-run-bin
 	$(CARGO_BIN) --install
+	./scripts/fetch-embedder-model.sh
 	@echo "rust tools installed into ./.bin"
 
 # Fail with a clear pointer instead of a cryptic error when the bootstrap is missing.

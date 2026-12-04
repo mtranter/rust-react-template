@@ -22,3 +22,6 @@
 .idea/
 .vscode/
 *.log
+
+# The embedder model, fetched by scripts/fetch-embedder-model.sh.
+/.cache
