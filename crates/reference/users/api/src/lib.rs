@@ -3,6 +3,7 @@
 
 mod directory;
 pub mod events;
+pub mod search;
 #[cfg(feature = "seed")]
 pub mod seed;
 pub mod v1;
