@@ -52,6 +52,7 @@ connections-api = { path = "crates/platform/connections/api" }
 connections = { path = "crates/platform/connections/core" }
 ui-settings-api = { path = "crates/platform/ui-settings/api" }
 ui-settings = { path = "crates/platform/ui-settings/core" }
+search = { path = "crates/platform/search/core" }
 users-api = { path = "crates/reference/users/api" }
 users = { path = "crates/reference/users/core" }
 notes-api = { path = "crates/reference/notes/api" }

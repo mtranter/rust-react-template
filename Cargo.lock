@@ -4801,6 +4801,37 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
+name = "search"
+version = "0.1.0"
+dependencies = [
+ "app-authz",
+ "app-db",
+ "app-domain",
+ "app-embedder",
+ "app-error",
+ "app-events",
+ "app-module",
+ "app-persistence",
+ "app-search",
+ "app-test-db",
+ "app-test-support",
+ "app-web",
+ "async-trait",
+ "chrono",
+ "notes-api",
+ "poem",
+ "poem-openapi",
+ "serde_json",
+ "sqlx",
+ "strum",
+ "tokio",
+ "tracing",
+ "ui-settings-api",
+ "users-api",
+ "uuid",
+]
+
+[[package]]
 name = "sec1"
 version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5014,6 +5045,7 @@ dependencies = [
  "figment",
  "note-search",
  "notes",
+ "notes-api",
  "opentelemetry",
  "opentelemetry-http",
  "opentelemetry-otlp",
@@ -5022,6 +5054,7 @@ dependencies = [
  "poem-openapi",
  "reqwest 0.12.28",
  "rust-embed",
+ "search",
  "serde",
  "serde_json",
  "server",
@@ -5034,6 +5067,7 @@ dependencies = [
  "ui-settings",
  "ui-settings-api",
  "users",
+ "users-api",
 ]
 
 [[package]]

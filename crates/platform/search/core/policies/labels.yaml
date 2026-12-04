@@ -1,0 +1,8 @@
+apiVersion: auth.flagrante.io/v1
+labels:
+  module: Search
+  resources:
+    - resource: search
+      label: Go to (the action bar)
+      actions:
+        search: Search everything they may see

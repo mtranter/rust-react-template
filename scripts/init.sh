@@ -125,13 +125,14 @@ perl -0 -i -pe '
 
 # 4. The reference modules off the server: compiled and tested, registered nowhere.
 # The platform's `access` stays, granting from whatever the app registers, and
-# so do its `assistant`, `connections` and `ui-settings`.
+# so do its `assistant`, `connections`, `ui-settings` and `search`, which finds
+# nothing until the app registers its first mapper.
 cat >crates/server/src/modules.rs <<'EOF'
 //! The one place a module is registered: its `Endpoints` in the tuple and its
 //! `module()` in the list (`make new-module` adds both; `make check-modules`
 //! fails on a module missing from either). The platform's `access` comes first:
 //! it grants from every module's policies, so it is built from this list; its
-//! `assistant`, `connections` and `ui-settings` follow.
+//! `assistant`, `connections`, `ui-settings` and `search` follow.
 
 use crate::{Composition, config};
 use app_module::Module;
@@ -147,6 +148,7 @@ impl Composition for Registered {
         assistant::AssistantEndpoints,
         connections::ConnectionsEndpoints,
         ui_settings::UiSettingsEndpoints,
+        search::SearchEndpoints,
     );
 
     fn modules() -> Vec<Module> {
@@ -155,12 +157,19 @@ impl Composition for Registered {
             assistant::module(config::agent),
             connections::module(),
             ui_settings::module(),
+            search::module(search_sources),
         ]
     }
 }
+
+/// What the action bar finds (ADR 0058): each Module's `-api` mapper, with its
+/// queue: `.from::<contacts_api::search::ContactSearch>("search.contacts")`.
+fn search_sources() -> search::Sources {
+    search::Sources::new()
+}
 EOF
 references=$(sed -nE 's/^name = "([^"]+)"/\1/p' crates/reference/*/core/Cargo.toml | paste -sd '|' -)
-REFERENCES=$references perl -i -ne 'print unless /^($ENV{REFERENCES})\.workspace = true$/' crates/server/Cargo.toml
+REFERENCES=$references perl -i -ne 'print unless /^($ENV{REFERENCES})(-api)?\.workspace = true$/' crates/server/Cargo.toml
 perl -i -pe 's{^seed = \[.*\]$}{seed = ["assistant/seed"]}' crates/server/Cargo.toml
 perl -0 -i -pe 's{const TOOLS: &\[&str\] = &\[.*?\];}{const TOOLS: &[&str] = &[\n    "list_grants",\n    "grant_access",\n    "grant_access_in_bulk",\n    "revoke_grant",\n    "get_access_catalog",\n    "list_roles",\n    "list_subjects",\n    "create_role",\n    "delete_role",\n    "assign_role",\n    "unassign_role",\n    "invite_user",\n    "list_invitations",\n    "resend_invitation",\n    "revoke_invitation",\n    "list_connections",\n    "get_connection",\n    "update_connection",\n    "test_connection",\n    "get_theme",\n    "update_theme",\n    "get_app_visibility",\n    "update_app_visibility",\n];}s' crates/server/tests/composed_app.rs
 # No seed assigns the dev sign-in (frontend/vite.config.ts) `admin` once the

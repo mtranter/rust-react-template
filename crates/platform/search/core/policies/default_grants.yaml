@@ -1,0 +1,6 @@
+apiVersion: auth.flagrante.io/v1
+# Every signed-in user may use the action bar: it finds only what each entry's own Module's
+# policies let them see on its screen (ADR 0058).
+defaultGrants:
+  - { role: user, resource: search, action: search }
+  - { role: admin, resource: search, actions: ["*"] }
