@@ -64,7 +64,10 @@ mod tests {
         assert_eq!(entry.subtitle.as_deref(), Some("ada@example.com"));
         assert_eq!(entry.keywords, ["ada@example.com"]);
         assert_eq!(entry.route, "/notes/search?q=Ada%20Lovelace");
-        assert_eq!(entry.scope.attrs, [("id", Some(Uuid::from_u128(7).to_string()))]);
+        assert_eq!(
+            entry.scope.attrs,
+            [("id", Some(Uuid::from_u128(7).to_string()))]
+        );
     }
 
     #[test]
