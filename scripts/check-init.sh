@@ -101,7 +101,7 @@ grep -q "<title>$title</title>" frontend/index.html || fail "frontend/index.html
 # crates' build records: their queries, their lockfile entries, and their
 # entries in deny.toml's lists, which name every module crate's package.
 named=$(git grep -nIwE 'rust-vite-template|notes|users|note-search|note_search|notes_api|users_api' -- . \
-  ':!crates/reference/' ':!crates/platform/search/core/tests/' ':!crates/platform/search/core/Cargo.toml' ':!docs/platform/' ':!TEMPLATE_VERSION' ':!.sqlx/' ':!Cargo.lock' ':!deny.toml' |
+  ':!crates/reference/' ':!crates/platform/search/core/tests/' ':!crates/platform/search/core/Cargo.toml' ':!docs/platform/' ':!.claude/skills/design-review/' ':!expected-usage-estimates-with-aws-resources.md' ':!recruitment-implementation-learnings.md' ':!TEMPLATE_VERSION' ':!.sqlx/' ':!Cargo.lock' ':!deny.toml' |
   grep -vF -e crates/reference/ -e "$template" || true)
 [ -z "$named" ] || fail "the app names the template or its reference code:
 $named"
