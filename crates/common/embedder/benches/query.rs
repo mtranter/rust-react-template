@@ -7,7 +7,7 @@ fn main() {
     let embedder = app_embedder::local().expect("load the model (scripts/fetch-embedder-model.sh)");
     let queries = [
         "ali",
-        "meeting notes",
+        "meeting summary",
         "standup minutes from tuesday",
         "invoice for acme",
     ];

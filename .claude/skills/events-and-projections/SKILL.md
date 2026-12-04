@@ -14,7 +14,7 @@ Built on Kafka's model: a topic per root, keyed by the root's id, ordered per ke
 | Publishing a root's events, its topic | `crates/reference/notes`' `application/events.rs`, `crates/reference/notes/api/src/events.rs` |
 | Reacting to another module's events | `crates/reference/notes`' `application/reactions.rs`, its `handlers(..)`, its driver's `user_deleted(..)` / `run_pending_events()` |
 | A projection of a module's own topic | the module template's search copy (`widgets`: `db/search.rs`, `handlers(..)`, `search_widgets`) |
-| Putting a module's roots in the action bar | a `SearchMapper` in its `-api` (`notes_api::search`), registered in `search_sources` in `crates/server/src/modules.rs`; `crates/platform/search` projects it |
+| Putting a module's roots in the action bar | a `SearchMapper` in its `-api` (`crates/reference/notes/api/src/search.rs`), registered in `search_sources` in `crates/server/src/modules.rs`; `crates/platform/search` projects it |
 | A read module over several topics | `crates/reference/note-search`: `db/projections.rs`, `handlers(..)` (`Handlers::project`), `db/finder.rs` (`Generations`), its driver publishing the providers' events |
 
 ## Publishing

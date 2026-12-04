@@ -10,7 +10,7 @@ const RRF_K: i64 = 60;
 /// How many of the most recent entries each text index proposes: typeahead shows 20.
 const PER_INDEX: i64 = 200;
 /// Farther than this, an entry means something else. `bge-small`'s cosine distances are
-/// compressed: "meeting notes" sits 0.34 from "Standup minutes" and 0.45 to 0.55 from
+/// compressed: a query by meaning sits about 0.34 from "Standup minutes" and 0.45 to 0.55 from
 /// unrelated titles.
 const MAX_DISTANCE: f64 = 0.4;
 /// Only so many of the nearest within it count, so a vague query's meaning adds a few

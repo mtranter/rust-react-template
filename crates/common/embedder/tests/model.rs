@@ -13,7 +13,11 @@ fn cosine(a: &[f32], b: &[f32]) -> f32 {
 fn embeds_by_meaning() {
     let e = app_embedder::local().unwrap();
     let v = e
-        .embed(&["meeting notes", "standup minutes", "quarterly tax invoice"])
+        .embed(&[
+            "meeting summary",
+            "standup minutes",
+            "quarterly tax invoice",
+        ])
         .unwrap();
     assert_eq!(v.len(), 3);
     assert!(v.iter().all(|x| x.len() == DIMENSIONS));
