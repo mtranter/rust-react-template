@@ -14,7 +14,9 @@ bin=$target/debug
 # The integration the e2e connects: a fake of the other system, its Connection's key and the
 # secret it takes. `make init` drops it with the reference code.
 fake="fake-noticeboard noticeboard token"
-SQLX_OFFLINE=true ${CARGO:-cargo} build --bin server --bin migrate --bin seed --bin fake-oidc \
+# A seeded record the action bar must find: "query|title|path its route starts with".
+search="shopp|Shopping list|/notes"
+SQLX_OFFLINE=true ${CARGO:-cargo} build --bin server --bin migrate --bin seed --bin worker --bin fake-oidc \
   ${fake:+--bin "${fake%% *}"} --features server/embed-frontend,server/seed
 
 # Its own name, so runs from several checkouts on one Postgres don't collide.
@@ -24,7 +26,9 @@ trap 'sqlx drop -y -f >/dev/null' EXIT
 sqlx create
 DATABASE_URL=$database_url "$bin/migrate" >/dev/null
 DATABASE_URL=$database_url "$bin/seed" >/dev/null
+# Projects the seeds into search (ADR 0058) before the server starts.
+DATABASE_URL=$database_url "$bin/worker" --drain >/dev/null
 
 cd frontend
-E2E_FAKE=${fake:+"$bin/$fake"} \
+E2E_FAKE=${fake:+"$bin/$fake"} E2E_SEARCH=$search \
   E2E_BIN=$bin E2E_DATABASE_URL=$database_url node e2e/sign-in.ts

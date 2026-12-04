@@ -24,6 +24,11 @@ const subject = { sub: "e2e-ada", name: "Ada Signed-In", email: "ada@e2e.test" }
  */
 const fake = process.env.E2E_FAKE ? process.env.E2E_FAKE.split(" ") : undefined;
 const fakeToken = "e2e-integration-token";
+// A seeded record the action bar finds (ADR 0058): "query|title|path", unset for an app
+// with no seeded record yet.
+const search = process.env.E2E_SEARCH
+  ? (([query, title, path]) => ({ query, title, path }))(process.env.E2E_SEARCH.split("|"))
+  : undefined;
 /** How long the signed-out page must stay put to count as staying. */
 const stays = 3_000;
 
@@ -95,23 +100,19 @@ try {
     await areas.getByRole("link", { name: area }).waitFor();
   }
 
-  // The action bar finds the signed-in user's record by part of their name, and Enter opens it.
-  // Their entry is projected from the sign-in, so it may take a moment to be searchable.
-  await page.goto(`${app}/integrations`);
-  await page.getByRole("region", { name: "Integrations" }).waitFor();
-  await page.keyboard.press("ControlOrMeta+k");
-  const bar = page.getByRole("dialog", { name: "Go to" });
-  const found = bar.getByRole("group").getByRole("option", { name: new RegExp(subject.name) });
-  for (let tries = 0; !(await found.isVisible()); tries++) {
-    assert.ok(tries < 30, "the signed-in user became searchable");
-    await bar.getByRole("combobox").fill("");
-    await bar.getByRole("combobox").fill("Ada Sig");
-    await found.waitFor({ timeout: 1_000 }).catch(() => {});
+  // The action bar finds a seeded record by part of its title, and Enter opens it.
+  if (search) {
+    await page.goto(`${app}/integrations`);
+    await page.getByRole("region", { name: "Integrations" }).waitFor();
+    await page.keyboard.press("ControlOrMeta+k");
+    const bar = page.getByRole("dialog", { name: "Go to" });
+    await bar.getByRole("combobox").fill(search.query);
+    const found = bar.getByRole("group").getByRole("option", { name: new RegExp(search.title) });
+    await found.waitFor();
+    await found.hover();
+    await page.keyboard.press("Enter");
+    await page.waitForURL((url) => url.pathname.startsWith(search.path));
   }
-  await found.hover();
-  await page.keyboard.press("Enter");
-  await page.waitForURL((url) => url.pathname.startsWith("/access/subjects"));
-  await page.getByRole("row").filter({ hasText: subject.name }).waitFor();
 
   // Inviting goes through the server's Cognito adapter to the stand-in, and lists them pending.
   await areas.getByRole("link", { name: "Invitations" }).click();
