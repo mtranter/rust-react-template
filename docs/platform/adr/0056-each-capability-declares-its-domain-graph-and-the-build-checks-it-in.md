@@ -13,10 +13,25 @@ concepts:
     topic: notes.note
     glossary: Note           # term in GLOSSARY.md or docs/platform/glossary.md
     relations:
-      authored_by: { to: User, cardinality: many-to-one }
+      authored_by:
+        to: platform.users/User    # <capability>/<Concept>; a bare name is in this Capability
+        via: author_id             # field on Note's Published Record
+        cardinality: many-to-one
+        inverse: authored          # how the edge reads from User's side
 ```
 
-A relation may point at a Concept in another Capability, by name. It never implies a foreign key (ADR 0002).
+**The Module that holds the id declares the relation.** `notes` holds `author_id`, so `notes` declares `authored_by`, and `users` declares nothing. This follows the direction the data already points, like a foreign key, but never implies one (ADR 0002).
+- `to:` names the target as `<capability>/<Concept>`, so two Capabilities may each have a `Customer`. A bare name is a Concept in the same Capability.
+- `via:` names the field on the declaring Module's Published Record that carries the id. It ties the relation to a supported field, and lets the Instance Graph (ADR 0057) derive the edge from the declaration with no code per relation.
+- `inverse:` names the edge read from the target's side, so agents can walk it either way without the target declaring anything.
+- Many-to-many is a Concept of its own (an Assignment, a Membership) with two many-to-one relations, not a list field.
+
+**`make check-graph` checks every relation:**
+- the target Concept exists.
+- the `via` field exists on the Published Record and is a `Uuid`, or `Option<Uuid>` for an optional relation.
+- the target's Capability is one the declaring Module already depends on through its `-api` crate (ADR 0017), so the graph never invents a dependency the code doesn't have.
+
+When a target Concept is removed or renamed, the referencing Capability's check fails. As with Published Views, a breaking change is never silent.
 
 **`make graph` generates `docs/domain-graph.json`** by merging those declarations with what the build already knows: each Concept's Topic and event types, the operations whose request or response carries it (from the dumped spec), its glossary definition, and the ADRs that cite it. It also renders `docs/domain-graph.md` as a Mermaid diagram for people. Both are checked in, like `frontend/openapi.json`.
 
